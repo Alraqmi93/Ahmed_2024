@@ -7,7 +7,7 @@ from gallery_import import merge_uploaded_galleries
 
 
 def apply_supplier_catalog(connection,root):
-    for filename in ('supplier-catalog.json','asfar-catalog.json','supplier-batch-20261106-02.json','moon-catalog.json','supplier-batch-20261106-03.json'):
+    for filename in ('supplier-catalog.json','asfar-catalog.json','supplier-batch-20261106-02.json','moon-catalog.json','supplier-batch-20261106-03.json','digital-future-catalog.json'):
         apply_supplier_file(connection,root,filename)
     # Explicit owner request to reload the latest ZIP batch once.
     apply_supplier_file(connection,root,'supplier-batch-20261106-03.json',import_version='owner-refresh-latest-uploads-20261116-v1')
@@ -24,7 +24,7 @@ def apply_supplier_file(connection,root,filename,import_version=None):
     merge_uploaded_galleries(connection,root,manifest)
     if connection.execute('SELECT 1 FROM catalog_imports WHERE version=?',(manifest['version'],)).fetchone():return
     for product in manifest['products']:
-        if not product['source_url'].startswith(('https://daralmaarefpublisher.com/','https://darasfarstore.com/','https://moon-edu.com/')):raise ValueError('Unexpected supplier source')
+        if not product['source_url'].startswith(('https://daralmaarefpublisher.com/','https://darasfarstore.com/','https://moon-edu.com/','https://digital-future.sa/')):raise ValueError('Unexpected supplier source')
         if not isinstance(product['price'],int) or product['price']<0:raise ValueError('Invalid converted price')
         if not 1<=len(product['images'])<=30:raise ValueError('Invalid gallery size')
         for image in product['images']:
