@@ -1,0 +1,50 @@
+{
+  "version": "beginners-encyclopedia-2026-12-05-v1",
+  "products": [
+    {
+      "source_url": "https://daralmaarefpublisher.com/ar/products/%D9%85%D9%88%D8%B3%D9%88%D8%B9%D8%A9-%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%B9%D8%A9-%D9%84%D9%84%D9%85%D8%A8%D8%AA%D8%AF%D8%A6%D9%8A%D9%86-hard-cover",
+      "source_sku": "daralmaarefpublisher.com:beginners-encyclopedia",
+      "name": "موسوعة المبتدئين",
+      "description": "سلسلة موسوعات مصوّرة بغلاف صلب للقرّاء الصغار. اختر موسوعة الطبيعة للتعرّف على الفصول والنباتات ودورة المياه، أو الجسم البشري لاكتشاف الأعضاء والحواس، أو الحيوانات للتعرّف على فصائلها ومواطنها.",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/1a9cdbd15c441cfb8a059563.webp",
+        "/catalog-images/78456ac7d917be9a4dc22f29.webp",
+        "/catalog-images/24e2d11f9591c0c2977b8447.webp",
+        "/catalog-images/f24015ccef9f2f41e085d2de.webp",
+        "/catalog-images/6e3fef1ca223f5b935a72848.webp",
+        "/catalog-images/d15b7f09be8568b93373c9b9.webp"
+      ],
+      "price": 0,
+      "source_price": "15.0",
+      "source_currency": "USD",
+      "initial_stock": 16,
+      "initial_options": [
+        {
+          "id": "81245",
+          "label": "الطبيعة",
+          "stock": 5,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "81247",
+          "label": "الجسم البشري",
+          "stock": 5,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "81246",
+          "label": "الحيوانات",
+          "stock": 6,
+          "price": null,
+          "active": true
+        }
+      ],
+      "categories": [
+        "hardcover-books"
+      ]
+    }
+  ]
+}
