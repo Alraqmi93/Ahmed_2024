@@ -1,0 +1,39 @@
+{
+  "version": "darrabie-rd98-series-2026-12-05-v1",
+  "products": [
+    {
+      "source_url": "https://darrabieshop.com/collections/%D8%A3%D8%B7%D8%A7%D8%A8%D9%82-%D9%88%D8%A3%D9%85%D8%B1%D8%AD",
+      "source_sku": "darrabieshop.com:RD98-series",
+      "name": "أطابق و أمرح",
+      "description": "سلسلة تعليمية للأطفال لتعلّم الأرقام والأضداد مع حيوانات المزرعة والحيوانات الأليفة.\nالقياس: 19.5 × 19.5 سم. عدد الصفحات: 10. الغلاف: تجليد فني.",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/bc37e15bf55989f48471caab.webp",
+        "/catalog-images/29b2f00d87e3df8533af6294.webp"
+      ],
+      "price": 0,
+      "source_price": "36.75",
+      "source_currency": "AED",
+      "initial_stock": 0,
+      "initial_options": [
+        {
+          "id": "RD98-B",
+          "label": "حيوانات المزرعة تتعلم الأرقام",
+          "stock": 0,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "RD98-A",
+          "label": "الحيوانات الأليفة تتعلم الأضداد",
+          "stock": 0,
+          "price": null,
+          "active": true
+        }
+      ],
+      "categories": [
+        "books"
+      ]
+    }
+  ]
+}
