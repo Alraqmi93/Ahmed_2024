@@ -1,0 +1,41 @@
+{
+  "version": "owner-supplier-batch-2026-12-05-04-v1",
+  "products": [
+    {
+      "source_url": "https://darrabieshop.com/products/%D8%A3%D8%AA%D8%B9%D9%84%D9%85-%D9%88%D8%A3%D8%B1%D9%83%D8%A8-%D9%83%D9%84%D9%85%D8%A7%D8%AA-%D9%88%D8%B5%D9%88%D8%B1",
+      "source_sku": "NOR101",
+      "name": "أتعلم وأركب كلمات وصور",
+      "description": "الوصف:\nمربعات الحروف هي وسيلة تعليمية صممت خصيصا لتساعد الطفل في تعزيز مهارات التهجئة، ولفظ الكلمات المتعلمة سابقا، إضافة بتعلم مفردات جديدة عن طريق اللعب.\nالمحتويات:صندوق خشبي يحتوي على غطاء ممغنط.28 حرف ممغنط بشكلة المجرد.56 صورة ممغنطة.56 كلمة ممغنطة.105 حرف ممغنط لتشكيل الكلمات.\n* قياس العلبة: 23 * 34 * 5\n* علبة كرتون",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/ac40fedba4d74c2900442c43.webp",
+        "/catalog-images/904c288089d21223468e07c5.webp"
+      ],
+      "price": 0,
+      "source_price": "63.0",
+      "source_currency": "AED",
+      "initial_stock": 0,
+      "categories": [
+        "toys"
+      ]
+    },
+    {
+      "source_url": "https://darrabieshop.com/products/%D8%A7%D9%84%D8%A3%D8%B1%D9%82%D8%A7%D9%85",
+      "source_sku": "RD29-D",
+      "name": "الأرقام",
+      "description": "الوصف:\nمعَ الصُّورِ المُشرقةِ وقطعِ المطابقةِ والتَّرتيبِ تُساعِدُ هذهِ المجموعة طِفلك على تطويرِ التَّعرُّف على الكلماتِ الأُولى، والألوانِ، والحيواناتِ، والأرقامِ، والمهاراتِ الحركيَّةِ الدَّقيقةِ.\n* القياس: 26.6 * 22.9\n* عدد الصفحات: 6\n* الغلاف: كرتون مقوى-مجسمات",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/4256ea392c8ee53141dfc078.webp",
+        "/catalog-images/075f2ab54c0b9a182c313db5.webp"
+      ],
+      "price": 0,
+      "source_price": "73.5",
+      "source_currency": "AED",
+      "initial_stock": 0,
+      "categories": [
+        "board-books"
+      ]
+    }
+  ]
+}
