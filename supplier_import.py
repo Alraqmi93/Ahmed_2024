@@ -36,6 +36,7 @@ def apply_supplier_catalog(connection,root):
     apply_supplier_file(connection,root,'supplier-batch-20261205-15.json')
     apply_supplier_file(connection,root,'supplier-batch-20261205-16.json')
     apply_supplier_file(connection,root,'owner-books-20261205.json')
+    apply_supplier_file(connection,root,'owner-pet-stories.json')
     gallery=root/'gallery-updates-20261106.json'
     if gallery.exists():merge_uploaded_galleries(connection,root,json.loads(gallery.read_text(encoding='utf-8')))
 

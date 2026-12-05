@@ -1,0 +1,22 @@
+{
+  "version": "owner-pet-stories-2026-12-05-v1",
+  "products": [
+    {
+      "source_url": "",
+      "source_sku": "owner:5-minute-tales-pet-stories",
+      "name": "5-Minute Tales: Pet Stories",
+      "description": "Read a playful story every day of the week!\n\nEnjoy a five-minute story every night of the week with this purr-fect collection. Meet a surfing tortoise, a superfast hamster, a shy puppy, and much more! With 7 fun stories packed with playful pets, you'll love sharing these tales over and over again.",
+      "language": "English",
+      "images": [
+        "/catalog-images/5b4fd6d9dc6528083b5272b4.webp"
+      ],
+      "price": 0,
+      "source_price": "",
+      "source_currency": "",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    }
+  ]
+}
