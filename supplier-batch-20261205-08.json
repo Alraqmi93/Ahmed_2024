@@ -1,0 +1,43 @@
+{
+  "version": "owner-supplier-batch-2026-12-05-08-v1",
+  "products": [
+    {
+      "source_url": "https://ktateeb.ae/product/019/",
+      "source_sku": "019",
+      "name": "أنا قوي لأني",
+      "description": "من مجموعة كشمش للإنتاج الإبداعي – الكويت",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/09d82c93e4eaf5266d54e144.webp",
+        "/catalog-images/4b5db7200869f5835799a7a8.webp",
+        "/catalog-images/485e4171c7c262a5f8060b39.webp"
+      ],
+      "price": 0,
+      "source_price": "35.00",
+      "source_currency": "AED",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "https://dar-alkitab.com/ar/%D8%AF%D9%8A%D9%86%D8%A7%D8%B1-%D8%A8%D8%B4%D8%A7%D8%B1/p1561699096",
+      "source_sku": "200560005",
+      "name": "دينار بشار",
+      "description": "قصّة مبسّطة للصّغار تعلّمهم تقسم المال بذكاء،\nليكتسب الطّفل طريقة التّعامل مع المال منذ الصّغر.\nردمك:  9781952786204\nتأليف: بشار جواد\nدار النشر: كشمش\nالغلاف: عادي\nعدد الصفحات: 32\nالمقاس: 24×24 سم",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/b5f2010dd62e7650b89df638.webp",
+        "/catalog-images/fbcc51724f0d333c3d25c2d2.webp",
+        "/catalog-images/84d03742562e49e47cb01e8b.webp"
+      ],
+      "price": 0,
+      "source_price": "33.04",
+      "source_currency": "SAR",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    }
+  ]
+}
