@@ -1,0 +1,24 @@
+{
+  "version": "owner-supplier-batch-2026-12-05-13-v1",
+  "products": [
+    {
+      "source_url": "https://dar-alkitab.com/ar/%D9%83%D9%84%D9%85%D8%A7%D8%AA%D9%8A-%D8%A7%D9%84%D8%A3%D9%88%D9%84%D9%89-%D9%84%D9%84%D9%85%D8%B3%D9%84%D9%85-%D8%A7%D9%84%D8%B5%D8%BA%D9%8A%D8%B1/p173122343",
+      "source_sku": "200560117",
+      "name": "كلماتي الأولى للمسلم الصغير",
+      "description": "كتاب للصغار جدًا يعرفهم بأهم كلمات العقيدة الإسلامية التي ينبغي أن يتعلمها الطفل منذ نعومة أظفاره كي ترسخ بذهنه، ويتعلمها من\nقبل المربين بأسلوب مبسط وسهل جدًا.\nأعد وفقا لدراسات وبحوث تربوية معتمدة.\nردمك:  9781952786570\nتأليف: محمد جراغ\nدار النشر: كشمش\nالغلاف: مقوى\nعدد الصفحات:\nالمقاس: 15×15 سم",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/18b94883d355d6757cb8ddd5.webp",
+        "/catalog-images/5f37c03c94e8d4fc3a2737e7.webp",
+        "/catalog-images/8b5b6975c9b2e98f16d0dab6.webp"
+      ],
+      "price": 0,
+      "source_price": "36.51",
+      "source_currency": "SAR",
+      "initial_stock": 0,
+      "categories": [
+        "board-books"
+      ]
+    }
+  ]
+}
