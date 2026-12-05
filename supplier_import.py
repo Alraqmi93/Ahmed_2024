@@ -29,6 +29,7 @@ def apply_supplier_catalog(connection,root):
     apply_supplier_file(connection,root,'supplier-batch-20261205-11.json')
     apply_supplier_file(connection,root,'match-and-play.json')
     apply_supplier_file(connection,root,'big-puzzle-small-hands.json')
+    apply_supplier_file(connection,root,'supplier-batch-20261205-12.json')
     gallery=root/'gallery-updates-20261106.json'
     if gallery.exists():merge_uploaded_galleries(connection,root,json.loads(gallery.read_text(encoding='utf-8')))
 
@@ -48,7 +49,7 @@ def apply_supplier_file(connection,root,filename,import_version=None):
             'https://www.bookxcess.com/', 'https://priddybooks.com/',
             'https://www.digital-future.net/', 'https://hiber.om/', 'https://marfabooks.com/',
             'https://lmind.sa/', 'https://iqraabookshop.com/',
-            'https://ktateeb.ae/', 'https://dar-alkitab.com/',
+            'https://ktateeb.ae/', 'https://dar-alkitab.com/', 'https://www.aseeralkotb.com/',
         )):raise ValueError('Unexpected supplier source')
         if not isinstance(product['price'],int) or product['price']<0:raise ValueError('Invalid converted price')
         if not 1<=len(product['images'])<=30:raise ValueError('Invalid gallery size')
