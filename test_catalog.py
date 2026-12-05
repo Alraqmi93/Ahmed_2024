@@ -110,10 +110,16 @@ class CatalogTest(unittest.TestCase):
         self.server.init()
         total_photos=0
         with self.server.db() as c:
+            dragon=c.execute("SELECT options FROM products WHERE name='كيف تعلم تنينك'").fetchone()
+            dragon_options={option['id']:option for option in json.loads(dragon['options'])}
             for product in manifest['products']:
                 row=c.execute('SELECT * FROM products WHERE source_url=?',(product['source_url'],)).fetchone()
                 self.assertIsNotNone(row)
-                self.assertEqual(row['stock'],5)
+                option=dragon_options.get('dragon-'+product['source_sku'].rsplit(':',1)[-1])
+                if option is None:
+                    self.assertEqual(row['stock'],5)
+                else:
+                    self.assertEqual((row['stock'],row['active'],option['stock']),(0,0,5))
                 expected=int((Decimal(product['source_price'])*Decimal('0.3845')*1000).quantize(Decimal('1'),rounding=ROUND_HALF_UP))
                 self.assertEqual(row['price'],expected)
                 total_photos+=len(json.loads(row['images']))
