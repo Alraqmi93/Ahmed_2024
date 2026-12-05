@@ -1,0 +1,39 @@
+{
+  "version": "darrabie-rd80-series-2026-12-05-v1",
+  "products": [
+    {
+      "source_url": "https://darrabieshop.com/collections/%D8%A7%D9%84%D8%A8%D8%B2%D9%84-%D8%A7%D9%84%D9%83%D8%A8%D9%8A%D8%B1-%D8%A7%D9%84%D9%85%D9%85%D8%AA%D8%B9-%D9%84%D9%84%D8%A3%D9%8A%D8%AF%D9%8A-%D8%A7%D9%84%D8%B5%D8%BA%D9%8A%D8%B1%D8%A9",
+      "source_sku": "darrabieshop.com:RD80-series",
+      "name": "البزل الكبير الممتع للأيدي الصغيرة",
+      "description": "اكتشف ستة حيوانات في كل كتاب. طابِق كل حيوان مع قطعة البزل المناسبة، ثم اقلب القطع واجمعها لتشكيل رقعة بزل كبيرة.\nالقياس: 19.7 × 19.7 سم. عدد الصفحات: 12. الغلاف: تجليد فني.",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/a4e961a2b0803c83330579cc.webp",
+        "/catalog-images/88650b5554ef0977a2d3ee26.webp"
+      ],
+      "price": 0,
+      "source_price": "36.75",
+      "source_currency": "AED",
+      "initial_stock": 0,
+      "initial_options": [
+        {
+          "id": "RD80-A",
+          "label": "الحيوانات الأليفة",
+          "stock": 0,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "RD80-B",
+          "label": "حيوانات المزرعة",
+          "stock": 0,
+          "price": null,
+          "active": true
+        }
+      ],
+      "categories": [
+        "books"
+      ]
+    }
+  ]
+}

@@ -28,6 +28,7 @@ def apply_supplier_catalog(connection,root):
     apply_supplier_file(connection,root,'supplier-batch-20261205-10.json')
     apply_supplier_file(connection,root,'supplier-batch-20261205-11.json')
     apply_supplier_file(connection,root,'match-and-play.json')
+    apply_supplier_file(connection,root,'big-puzzle-small-hands.json')
     gallery=root/'gallery-updates-20261106.json'
     if gallery.exists():merge_uploaded_galleries(connection,root,json.loads(gallery.read_text(encoding='utf-8')))
 
