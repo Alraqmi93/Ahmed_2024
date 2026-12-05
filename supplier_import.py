@@ -11,6 +11,7 @@ def apply_supplier_catalog(connection,root):
         apply_supplier_file(connection,root,filename)
     # Explicit owner request to reload the latest ZIP batch once.
     apply_supplier_file(connection,root,'supplier-batch-20261106-03.json',import_version='owner-refresh-latest-uploads-20261116-v1')
+    apply_supplier_file(connection,root,'digital-future-little-muslim.json')
     gallery=root/'gallery-updates-20261106.json'
     if gallery.exists():merge_uploaded_galleries(connection,root,json.loads(gallery.read_text(encoding='utf-8')))
 

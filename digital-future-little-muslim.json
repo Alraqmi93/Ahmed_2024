@@ -1,0 +1,31 @@
+{
+  "version": "digital-future-little-muslim-6753-v1",
+  "products": [
+    {
+      "source_url": "https://digital-future.sa/products/my-audiobook-mix",
+      "source_sku": "6753",
+      "name": "المسلم الصغير: كتابي المسموع | 4 كتب صوتية",
+      "description": "«المسلم الصغير: كتابي المسموع»\nمجموعة من أربعة كتب إسلامية صوتية باللغة العربية. بضغطة زر، يستمع الطفل إلى محتوى الكتاب وهو يتصفّح صفحاته. وتهدف المجموعة إلى تعريفه بحسن التعامل والكلمة الطيبة وأساسيات الصلاة، وتعويده على ترديد الأذكار والأدعية اليومية.\nماذا تضمّ المجموعة؟\nأخلاقي:  قصص عن حسن التعامل والاحترام في المدرسة\nالكلمة الطيبة: مواقف يتعرّف فيها الطفل إلى الشكر وأثر الكلام الطيب\nصلاتي:  شرح مبسّط لأساسيات الصلاة\nالذكر والدعاء: أذكار الصباح والمساء وأدعية يومية، منها دعاء قبل النوم",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/7ab9791ca8912bbe7b1cb833.webp",
+        "/catalog-images/d75c47208837769d0a2cea59.webp",
+        "/catalog-images/e79d8405657e9016dfe96af0.webp",
+        "/catalog-images/d11818ca15136c5f929dbbf5.webp",
+        "/catalog-images/bc717d688a746b1f891c1d76.webp",
+        "/catalog-images/dd86897829ab4357bd003d14.webp",
+        "/catalog-images/06b32030fb438dd50737858d.webp",
+        "/catalog-images/17cf33243a0a554415e15717.webp",
+        "/catalog-images/2e9a1330bea6781c781ffdfc.webp",
+        "/catalog-images/73641c92d1534e324bc05ee8.webp"
+      ],
+      "price": 0,
+      "source_price": "195",
+      "source_currency": "SAR",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    }
+  ]
+}
