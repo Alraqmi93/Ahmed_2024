@@ -1,0 +1,63 @@
+{
+  "version": "darrabie-rd113-series-2026-12-05-v1",
+  "products": [
+    {
+      "source_url": "https://darrabieshop.com/collections/%D8%AA%D9%84%D9%85%D8%B3-%D9%88%D8%B4%D9%85-%D9%88%D8%AA%D8%B9%D8%B1%D9%81",
+      "source_sku": "darrabieshop.com:RD113-series",
+      "name": "تلمس و شم و تعرف",
+      "description": "سلسلة كتب حسية للأطفال بأربعة عناوين: الفواكه، الروائح اليومية، المزرعة، وفي السوق.\nالقياس: 19 × 19 سم. عدد الصفحات: 14. الغلاف: تجليد فني متحرك.",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/4ca7ee556b353326e1f3e6fc.webp",
+        "/catalog-images/d9213020ae6d11b908b93aaa.webp",
+        "/catalog-images/e190a33a03673467dcc40f82.webp",
+        "/catalog-images/885e81f05f363523e1f6b2ce.webp",
+        "/catalog-images/6710e917472f6fd256ff6834.webp",
+        "/catalog-images/43b62c3de1cd771fe29d730c.webp",
+        "/catalog-images/b559f91804675876b383d27a.webp",
+        "/catalog-images/6b6ef9bbcf2d5139c81b4e6b.webp",
+        "/catalog-images/93443e561f1f58de24c36f1d.webp",
+        "/catalog-images/eb466ce64f33b764e6d86fab.webp",
+        "/catalog-images/b6080b902eefc606fbc13f4c.webp",
+        "/catalog-images/01048f647db7e627a65fc584.webp"
+      ],
+      "price": 0,
+      "source_price": "63.0",
+      "source_currency": "AED",
+      "initial_stock": 1,
+      "initial_options": [
+        {
+          "id": "RD113-B",
+          "label": "الفواكه",
+          "stock": 1,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "RD113-C",
+          "label": "الروائح اليومية",
+          "stock": 0,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "RD113-D",
+          "label": "المزرعة",
+          "stock": 0,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "RD113-A",
+          "label": "في السوق",
+          "stock": 0,
+          "price": null,
+          "active": true
+        }
+      ],
+      "categories": [
+        "books"
+      ]
+    }
+  ]
+}
