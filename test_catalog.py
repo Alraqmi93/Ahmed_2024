@@ -38,6 +38,7 @@ class CatalogTest(unittest.TestCase):
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261205-03.json').read_text(encoding='utf-8'))['products']
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261205-04.json').read_text(encoding='utf-8'))['products']
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261205-05.json').read_text(encoding='utf-8'))['products']
+        expected += json.loads(Path(__file__).with_name('dawr-wa-aktashif.json').read_text(encoding='utf-8'))['products']
         by_sku={product['source_sku']:product for product in expected}
         dragon_books=[by_sku['daralmaarefpublisher.com:'+sku] for sku, _ in DRAGON_SERIES_EDITIONS]
         with self.server.db() as c:
@@ -66,6 +67,8 @@ class CatalogTest(unittest.TestCase):
                     self.assertEqual(json.loads(row['images']),images)
                     for image in images:self.assertTrue((Path(__file__).parent/image.lstrip('/')).is_file())
                 self.assertEqual(row['stock'],stock)
+                if 'initial_options' in product:
+                    self.assertEqual(json.loads(row['options']),product['initial_options'])
                 self.assertEqual(row['cost_known'],0)
                 self.assertTrue((Path(__file__).parent/row['image_url'].lstrip('/')).is_file())
             first=rows[0]['id']

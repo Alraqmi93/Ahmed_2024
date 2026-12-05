@@ -1,0 +1,55 @@
+{
+  "version": "darrabie-rd91-series-2026-12-05-v1",
+  "products": [
+    {
+      "source_url": "https://darrabieshop.com/collections/%D8%AF%D9%88%D8%B1-%D9%88%D8%A7%D9%83%D8%AA%D8%B4%D9%81",
+      "source_sku": "darrabieshop.com:RD91-series",
+      "name": "دور و أكتشف",
+      "description": "اكتشف أسماء الحيوانات والكلمات والألوان والأعداد، وتعرف عليها بتدوير القرص.\n* القياس: 19.5 * 19.5\n* عدد الصفحات: 10\n* الغلاف: تجليد فني",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/537d5223dcc53ffa1d015a1f.webp",
+        "/catalog-images/25a949118eef363e1717cb43.webp",
+        "/catalog-images/b75811ed85988a5f8cc36f0e.webp",
+        "/catalog-images/5607596daea9680e7c432c20.webp"
+      ],
+      "price": 0,
+      "source_price": "36.75",
+      "source_currency": "AED",
+      "initial_stock": 3,
+      "initial_options": [
+        {
+          "id": "RD91-C",
+          "label": "الألوان",
+          "stock": 0,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "RD91-B",
+          "label": "الكلمات",
+          "stock": 0,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "RD91-D",
+          "label": "الأعداد",
+          "stock": 2,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "RD91-A",
+          "label": "الحيوانات",
+          "stock": 1,
+          "price": null,
+          "active": true
+        }
+      ],
+      "categories": [
+        "books"
+      ]
+    }
+  ]
+}

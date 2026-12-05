@@ -17,6 +17,7 @@ def apply_supplier_catalog(connection,root):
     apply_supplier_file(connection,root,'supplier-batch-20261205-03.json')
     apply_supplier_file(connection,root,'supplier-batch-20261205-04.json')
     apply_supplier_file(connection,root,'supplier-batch-20261205-05.json')
+    apply_supplier_file(connection,root,'dawr-wa-aktashif.json')
     gallery=root/'gallery-updates-20261106.json'
     if gallery.exists():merge_uploaded_galleries(connection,root,json.loads(gallery.read_text(encoding='utf-8')))
 
@@ -43,13 +44,18 @@ def apply_supplier_file(connection,root,filename,import_version=None):
         if existing_product(connection,product) is not None:continue
         initial_stock=product.get('initial_stock',0)
         if type(initial_stock) is not int or not 0<=initial_stock<=100000:raise ValueError('Invalid batch stock')
+        options = product.get('initial_options', [])
+        if any(type(option['stock']) is not int or option['stock'] < 0 for option in options):
+            raise ValueError('Invalid option stock')
+        if options and sum(option['stock'] for option in options) != initial_stock:
+            raise ValueError('Batch stock must match option stock')
         connection.execute('''INSERT INTO products
             (name,category,age,language,price,cost,stock,emoji,description,active,
-             name_en,description_en,image_url,images,cost_known,source_url,source_price,source_currency,source_sku)
-            VALUES(?,?,'unspecified',?,?,0,?,'📚',?,1,?,?,?,?,0,?,?,?,?)''',
+             name_en,description_en,image_url,images,cost_known,source_url,source_price,source_currency,source_sku,options)
+            VALUES(?,?,'unspecified',?,?,0,?,'📚',?,1,?,?,?,?,0,?,?,?,?,?)''',
             (product['name'],stored_categories(product.get('categories',['books']),product['language']),product['language'],product['price'],initial_stock,product['description'],
              product['name'] if product['language']=='English' else '',
              product['description'] if product['language']=='English' else '',
              product['images'][0],json.dumps(product['images']),product['source_url'],
-             product['source_price'],product['source_currency'],product['source_sku']))
+             product['source_price'],product['source_currency'],product['source_sku'],json.dumps(options,ensure_ascii=False)))
     connection.execute('INSERT INTO catalog_imports(version) VALUES(?)',(manifest['version'],))
