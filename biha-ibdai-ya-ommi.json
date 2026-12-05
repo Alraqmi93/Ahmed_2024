@@ -1,0 +1,109 @@
+{
+  "version": "biha-ibdai-ya-ommi-2026-12-05-v1",
+  "products": [
+    {
+      "source_url": "https://iqraabookshop.com/ar/product/%D8%B3%D9%84%D8%B3%D9%84%D8%A9-%D8%A8%D9%87%D8%A7-%D8%A7%D8%A8%D8%AF%D8%A6%D9%8A-%D9%8A%D8%A7-%D8%A3%D9%85%D9%8A-%D9%83%D8%A7%D9%85%D9%84%D8%A9-15-%D9%83%D8%AA%D8%A7%D8%A8/",
+      "source_sku": "iqraabookshop.com:777",
+      "name": "بها أبدئي يا أمي",
+      "description": "سلسلة كتب للأطفال من عمر ثلاث سنوات فأعلى، تعرّفهم بالله عز وجل وببعض أسمائه وصفاته. تتوفر عناوين السلسلة والمجموعة الكاملة ضمن خيارات المنتج.",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/04de3d9b8f8352edcd4c5d09.webp",
+        "/catalog-images/8a8bd27c9a337f1fb131e4c2.webp",
+        "/catalog-images/241f8cae2508a9830631dcde.webp",
+        "/catalog-images/6a63a43af544414391f698d6.webp",
+        "/catalog-images/582d1222d3d66f3ad2a857ef.webp",
+        "/catalog-images/ce34960cc2ab953b03b3eb80.webp",
+        "/catalog-images/e1c7953896a260e15abfa4e6.webp",
+        "/catalog-images/a958fc3f5314ab4d270d79d3.webp",
+        "/catalog-images/c45a7be586a7143c08e1ada3.webp",
+        "/catalog-images/4eabe31edb321be541c3e5e6.webp",
+        "/catalog-images/7c4fdabfc28d4fb802a94267.webp",
+        "/catalog-images/63f6c2689bb78273443b794b.webp",
+        "/catalog-images/828f1c97f096cb3d22466e42.webp",
+        "/catalog-images/15875b0c4575890bb9b40c5a.webp",
+        "/catalog-images/001f36846865c1b082591c50.webp",
+        "/catalog-images/b743e10b6d4442956714c93c.webp",
+        "/catalog-images/9e779ef153f9b9da38010915.webp",
+        "/catalog-images/f6e33144df17f45bae20c21c.webp",
+        "/catalog-images/fa6fa8c4ec047515895baca8.webp",
+        "/catalog-images/655a423828f3676cbd547bbe.webp",
+        "/catalog-images/2738c31719ff91479176458a.webp",
+        "/catalog-images/f13b8b94072f6f31eb177730.webp",
+        "/catalog-images/a3a7a678d383675cb9849839.webp",
+        "/catalog-images/9e1f6bc488171e04b8f4bd68.webp",
+        "/catalog-images/0a30cf445d0e6593e23b71c6.webp",
+        "/catalog-images/900e07765e6416d1b1bf5989.webp",
+        "/catalog-images/1624f5b1acb73de231c8a071.webp",
+        "/catalog-images/8ac3c15cea50ea6d9ced1fd0.webp",
+        "/catalog-images/fcefbb89ee5b0e738a0ece5f.webp",
+        "/catalog-images/c6c0999faee24f42e8a40813.webp"
+      ],
+      "price": 0,
+      "source_price": "159.99",
+      "source_currency": "USD",
+      "initial_stock": 0,
+      "initial_options": [
+        {
+          "id": "777",
+          "label": "المجموعة الكاملة – 15 كتابًا",
+          "stock": 0,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "TRC0068",
+          "label": "أحكم الحاكمين",
+          "stock": 0,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "TRC0065",
+          "label": "خلق فأبدع",
+          "stock": 0,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "TRC0057",
+          "label": "رحمة ربي أوسع رحمة",
+          "stock": 0,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "TRC0059",
+          "label": "لا أحد يسمعني الآن, لكن",
+          "stock": 0,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "TRC0060",
+          "label": "لا شفاء إلا شفاؤك",
+          "stock": 0,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "TRC0066",
+          "label": "مالك الملك",
+          "stock": 0,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "TRC0062",
+          "label": "هو أحد لا مثيل له",
+          "stock": 0,
+          "price": null,
+          "active": true
+        }
+      ],
+      "categories": [
+        "books"
+      ]
+    }
+  ]
+}
