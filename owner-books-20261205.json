@@ -1,0 +1,90 @@
+{
+  "version": "owner-english-books-2026-12-05-v1",
+  "products": [
+    {
+      "source_url": "",
+      "source_sku": "owner:stories-1-year-olds",
+      "name": "Stories for 1 Year Olds",
+      "description": "This wonderful collection of original stories is ideal for a 1-year-old to enjoy at any time of the day. There are bouncing bunnies, tickling monkeys, a curious bear and even a burpy tiger! Settle down, cuddle up and enjoy storytime together.",
+      "language": "English",
+      "images": [
+        "/catalog-images/a20f974cb1f662a345fe97b9.webp"
+      ],
+      "price": 0,
+      "source_price": "",
+      "source_currency": "",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "",
+      "source_sku": "owner:stories-2-year-olds",
+      "name": "Stories for 2 Year Olds",
+      "description": "A Fun Storytime Collection to Read and Treasure",
+      "language": "English",
+      "images": [
+        "/catalog-images/40330864d8820939f91498c9.webp"
+      ],
+      "price": 0,
+      "source_price": "",
+      "source_currency": "",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "",
+      "source_sku": "owner:stories-4-year-olds",
+      "name": "Stories for 4 Year Olds",
+      "description": "Join in for a fun storytime, with six rhyming stories written specially for 4 year olds. There's a creative little mouse, a crocodile with a special friend and even a space travelling giraffe. This collection of original tales is sure to entertain little readers everywhere. This hardback book has 48 pages and measures: 23 x 19.5 x 1cm",
+      "language": "English",
+      "images": [
+        "/catalog-images/6a9becfea88b02be088df4be.webp"
+      ],
+      "price": 0,
+      "source_price": "",
+      "source_currency": "",
+      "initial_stock": 0,
+      "categories": [
+        "hardcover-books"
+      ]
+    },
+    {
+      "source_url": "",
+      "source_sku": "owner:5-minute-tales-princess-stories",
+      "name": "5-Minute Tales: Princess Stories",
+      "description": "Join 7 different princesses on their amazing adventures in this super-cute treasury",
+      "language": "English",
+      "images": [
+        "/catalog-images/2fa152e89623cda0c1c1432b.webp"
+      ],
+      "price": 0,
+      "source_price": "",
+      "source_currency": "",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "",
+      "source_sku": "owner:5-minute-tales-farm-stories",
+      "name": "5-Minute Tales: Farm Stories",
+      "description": "Enjoy a short story each night of the week with this adorable Farm Stories collection.\nJoin all the friends for a fun sports day, meet the loudest animal on the farm and discover Sheep's secret.\nWith 7 stories inside, little ones will treasure this collection forever.",
+      "language": "English",
+      "images": [
+        "/catalog-images/1335860d188d75183f516619.webp"
+      ],
+      "price": 0,
+      "source_price": "",
+      "source_currency": "",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    }
+  ]
+}

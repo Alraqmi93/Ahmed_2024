@@ -35,6 +35,7 @@ def apply_supplier_catalog(connection,root):
     apply_supplier_file(connection,root,'supplier-batch-20261205-14.json')
     apply_supplier_file(connection,root,'supplier-batch-20261205-15.json')
     apply_supplier_file(connection,root,'supplier-batch-20261205-16.json')
+    apply_supplier_file(connection,root,'owner-books-20261205.json')
     gallery=root/'gallery-updates-20261106.json'
     if gallery.exists():merge_uploaded_galleries(connection,root,json.loads(gallery.read_text(encoding='utf-8')))
 
@@ -48,7 +49,8 @@ def apply_supplier_file(connection,root,filename,import_version=None):
     merge_uploaded_galleries(connection,root,manifest)
     if connection.execute('SELECT 1 FROM catalog_imports WHERE version=?',(manifest['version'],)).fetchone():return
     for product in manifest['products']:
-        if not product['source_url'].startswith((
+        owner_supplied = not product['source_url'] and product['source_sku'].startswith('owner:')
+        if not owner_supplied and not product['source_url'].startswith((
             'https://daralmaarefpublisher.com/', 'https://darasfarstore.com/',
             'https://moon-edu.com/', 'https://digital-future.sa/', 'https://darrabieshop.com/',
             'https://www.bookxcess.com/', 'https://priddybooks.com/',

@@ -56,14 +56,15 @@ class CatalogTest(unittest.TestCase):
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261205-14.json').read_text(encoding='utf-8'))['products']
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261205-15.json').read_text(encoding='utf-8'))['products']
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261205-16.json').read_text(encoding='utf-8'))['products']
+        expected += json.loads(Path(__file__).with_name('owner-books-20261205.json').read_text(encoding='utf-8'))['products']
         by_sku={product['source_sku']:product for product in expected}
         dragon_books=[by_sku['daralmaarefpublisher.com:'+sku] for sku, _ in DRAGON_SERIES_EDITIONS]
         with self.server.db() as c:
-            rows=c.execute("SELECT * FROM products WHERE source_url<>''").fetchall()
+            rows=c.execute("SELECT * FROM products WHERE source_url<>'' OR source_sku LIKE 'owner:%'").fetchall()
             self.assertEqual(len(rows),len(expected))
             self.assertEqual(c.execute('SELECT count(*) FROM products WHERE active=1').fetchone()[0],len(expected)-7)
             for row in rows:
-                product=next(p for p in expected if p['source_url']==row['source_url'])
+                product=next(p for p in expected if p['source_url']==row['source_url'] and p['source_sku']==row['source_sku'])
                 self.assertEqual(row['price'],product['price'])
                 self.assertEqual(row['source_currency'],product['source_currency'])
                 images=product.get('images')
@@ -101,7 +102,7 @@ class CatalogTest(unittest.TestCase):
         with self.server.db() as c:
             row=c.execute('SELECT * FROM products WHERE id=?',(first,)).fetchone()
             self.assertEqual((row['price'],row['stock'],row['active']),(1234,9,0))
-            self.assertEqual(c.execute("SELECT count(*) FROM products WHERE source_url<>''").fetchone()[0],len(expected))
+            self.assertEqual(c.execute("SELECT count(*) FROM products WHERE source_url<>'' OR source_sku LIKE 'owner:%'").fetchone()[0],len(expected))
             self.assertEqual(c.execute("SELECT value FROM settings WHERE key='whatsapp_number'").fetchone()[0],'96890000000')
 
     def test_asfar_batch_stock_galleries_and_repeat_upload(self):
