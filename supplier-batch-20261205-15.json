@@ -1,0 +1,120 @@
+{
+  "version": "owner-supplier-batch-2026-12-05-15-v1",
+  "products": [
+    {
+      "source_url": "https://sam-books.com/products/%D8%A7%D9%84%D9%84%D9%82%D8%A7%D8%A1-%D8%A7%D9%84%D8%BA%D8%A7%D9%85%D8%B6",
+      "source_sku": "",
+      "name": "اللقاء الغامض",
+      "description": "في اليوم التاسع والثلاثين من فصل الخريف، خرجت لمشاهدة أوراق الأشجار التي تتساقط في حديقة المنزل. وفي تلك اللحظة، وصل جدي من القرية، لكنه لم ينتظر حتى يرتاح من السفر وقال: \"ياااه… لقد تأخرت، لدي لقاء مهم للغاية!\"   بدأ جدي يتوضأ وارتداء أفضل الثياب، وتطيب بالعطر. عندها فهمت أنه يحب من سيذهب للقائه كثيرًا ويقدره تقديرًا",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/90f9c3bfabf086309bb015b3.webp"
+      ],
+      "price": 0,
+      "source_price": "8.99",
+      "source_currency": "EUR",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "https://qasaqis.store/books/%D8%B1%D8%B3%D8%A7%D9%84%D8%A9-%D9%85%D9%86-%D8%AA%D8%AD%D8%AA-%D8%A7%D9%84%D8%B3%D8%B1%D9%8A%D8%B1",
+      "source_sku": "",
+      "name": "رسالة من تحت السرير",
+      "description": "قصة «رسالة من تحت السرير» بقلم يمام خرتش ورسوم هبة أبوكويك، عن طفل يتعلّم التعبير عن مشاعره وقيمة الحب والاحتواء. مناسبة 6-10 سنوات. السعر 250ج.",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/a5945811731dfa68664ade02.webp",
+        "/catalog-images/ff1584463bf51ce929b063d6.webp",
+        "/catalog-images/eb0ef5577083ca189c915fa7.webp",
+        "/catalog-images/9d8b1b61ee44418eff80b7ea.webp",
+        "/catalog-images/45f7d3481f86f4954fbd0235.webp",
+        "/catalog-images/dd6a2f80c9629f62bacf2c52.webp",
+        "/catalog-images/98210e159d399ff5464cd46e.webp"
+      ],
+      "price": 0,
+      "source_price": "250.00",
+      "source_currency": "EGP",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "https://royabooks.com/product/%D8%B2%D9%8A%D8%B2%D9%88-%D9%88%D8%A7%D9%84%D8%A3%D8%A8%D8%B7%D8%A7%D9%84-%D8%A7%D9%84%D9%85%D9%82%D8%A7%D9%88%D9%85%D9%88%D9%86/",
+      "source_sku": "9786257754071",
+      "name": "زيزو والأبطال المقاومون / قصة عن أطفال السرطان",
+      "description": "زيزو والأبطال المقاومون القصة تُحفّز أطفال السرطان على هزيمة المرض عبر تقديم الدعم لهم وتحفيزهم للتغلّب على هذا المرض",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/38d6de645f435a806ee239f9.webp",
+        "/catalog-images/bb3fadd18432f2107b1a6bea.webp",
+        "/catalog-images/1fcb6f55a5d32fd8e4397b3c.webp"
+      ],
+      "price": 0,
+      "source_price": "1.540",
+      "source_currency": "OMR",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "https://fjr-book.com/ar-om/products/%D9%81%D8%AA%D8%A7%D8%A9-%D8%A8%D9%84%D9%88%D9%86-%D8%A7%D9%84%D8%B4%D9%88%D9%83%D9%88%D9%84%D8%A7",
+      "source_sku": "9789996689260",
+      "name": "فتاة بلون الشوكولا",
+      "description": "وصف المنتج\nالناشر\nكشمش للإنتاج الإبداعي\nرسوم\nعلي الزيني\nالمؤلف\nرلى سعادة\nنوع الغلاف\nورقي\nعدد الصفحات\n32\nسنة النشر\n2017",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/e48e8bbc07a83b1c0c7ba9b3.webp",
+        "/catalog-images/e0cbc157af1afb19763fa2e7.webp"
+      ],
+      "price": 0,
+      "source_price": "4.30",
+      "source_currency": "OMR",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "https://www.aseeralkotb.com/ar/books/%D9%85%D9%86-%D8%A7%D9%84%D8%A3%D8%B9%D9%84%D9%89-2",
+      "source_sku": "B-251980",
+      "name": "من الأعلى؟",
+      "description": ".يجوب في أذهنة أطفالنا العديد من الأسئلة عن الله سبحانه وتعالى، أحياناً يستطيعون البوح بهذه الأسئلة وأحياناً أخرى لا، نهدف من خلال هذه القصة للرد على السؤال الذي كثيراً ما يتردد على أذهنة الأطفال الصغار، وهذا السؤال هو “أين الله؟”. نجيب على هذا السؤال من خلال أحداث بسيطة متسلسلة تبدأ بنقاش بين فرح وسلام حول “من الأعلى” وتنتهي بأن الله سبحانه هو الأعلى. مناسبة لعمر: ٣+",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/e6dda1bb9cd785cecf9c935e.webp",
+        "/catalog-images/906f4d1f8e009b5332d79ec9.webp",
+        "/catalog-images/5d7f74f611442d34f9258995.webp"
+      ],
+      "price": 0,
+      "source_price": "2.30",
+      "source_currency": "OMR",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "https://brainy-bookstore.com/ar/products/%D9%87%D8%AF%D9%8A%D8%A9-%D8%A3%D9%83%D8%A8%D8%B1-%D9%85%D9%86-%D8%A7%D9%84%D8%AF%D9%8A%D9%86%D8%A7%D8%B5%D9%88%D8%B1",
+      "source_sku": "",
+      "name": "هدية أكبر من الديناصور",
+      "description": "🦖💚 قصة هدية أكبر من الديناصور\nيا ترى إيه الهدية اللي ممكن تكون أعظم من أكبر ديناصور؟ 🎁🤔\nقصة دافئة وممتعة بتقرّب لطفلك معنى جميل، وتعرّفه على أعظم هدية يمكن تقديمها للنبي ﷺ: الصلاة والسلام عليه، بأسلوب يساعده يحب النبي ويتعلّق بذكره.\n✨ من خلال القصة، هيتعلّم طفلك:💚 حب النبي ﷺ والحرص على الصلاة والسلام عليه.🌸 فضل الصلاة على النبي وأهميتها.🤲 إزاي يخلي الصلاة والسلام على النبي جزءًا من يومه.\n📖 قصة تجمع بين المتعة والقيمة الإيمانية، وتساعدك تغرسي حب النبي ﷺ في قلب طفلك من صغره. 💛",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/7fea34952f18051cd0a0f64e.webp",
+        "/catalog-images/ae75ef4f4b256bd9d0d4ed1b.webp",
+        "/catalog-images/ea0d87b2e56ba67020b648f8.webp"
+      ],
+      "price": 0,
+      "source_price": "140.00",
+      "source_currency": "EGP",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    }
+  ]
+}
