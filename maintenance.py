@@ -6,6 +6,7 @@ ACTION_ID='owner-stock-five-2026-11-06'
 EXPIRES_AT=datetime(2026,11,8,tzinfo=timezone.utc)
 CATALOG_RESET_ACTION = 'owner-zero-stock-and-prices-2026-12-05'
 DRAGON_SERIES_ACTION = 'owner-group-dragon-series-2026-12-05'
+EDUCATION_FIRST_ACTION = 'owner-education-first-options-2026-12-05'
 DRAGON_SERIES_EDITIONS = (
     ('81336', 'الإصغاء'),
     ('81337', 'الإعتذار'),
@@ -75,6 +76,42 @@ def apply_requested_stock_reset(connection,existing_store,now=None):
             connection.execute('UPDATE products SET stock=?,options=? WHERE id=?',(stock,json.dumps(options,ensure_ascii=False),product['id']))
             products_updated+=1
     connection.execute('INSERT INTO maintenance_runs(action_id,status,products_updated,options_updated) VALUES(?,?,?,?)',(ACTION_ID,status,products_updated,options_updated))
+
+
+def update_education_first(connection, root):
+    """Add the three editions to the existing Numbers listing."""
+    ensure_maintenance_table(connection)
+    if connection.execute('SELECT 1 FROM maintenance_runs WHERE action_id=?',
+                          (EDUCATION_FIRST_ACTION,)).fetchone():
+        return
+    product = connection.execute(
+        "SELECT * FROM products WHERE source_sku='RD29-D' AND deleted=0"
+    ).fetchone()
+    if product is None:
+        return
+
+    update = json.loads((root / 'education-first-options.json').read_text(encoding='utf-8'))
+    options = update['options']
+    if any(not (root / path.lstrip('/')).is_file() for path in update['images']):
+        raise ValueError('Missing Education First gallery photo')
+    images = list(dict.fromkeys(
+        path for path in [product['image_url'], *json.loads(product['images']), *update['images']]
+        if path
+    ))
+    if len(images) > 30:
+        raise ValueError('Education First gallery would exceed 30 photos')
+    claimed = connection.execute(
+        '''INSERT INTO maintenance_runs(action_id,status,products_updated,options_updated)
+           VALUES(?,'applied',1,?) ON CONFLICT(action_id) DO NOTHING''',
+        (EDUCATION_FIRST_ACTION, len(options)),
+    )
+    if claimed.rowcount:
+        connection.execute(
+            'UPDATE products SET name=?,images=?,options=?,stock=? WHERE id=?',
+            (update['name'], json.dumps(images, ensure_ascii=False),
+             json.dumps(options, ensure_ascii=False), sum(option['stock'] for option in options),
+             product['id']),
+        )
 
 
 def group_dragon_series(connection):

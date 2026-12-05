@@ -76,6 +76,12 @@ class CatalogTest(unittest.TestCase):
                 elif product in dragon_books:
                     self.assertEqual(row['active'],0)
                     stock=0
+                elif product['source_sku']=='RD29-D':
+                    update=json.loads(Path(__file__).with_name('education-first-options.json').read_text(encoding='utf-8'))
+                    self.assertEqual(row['name'],update['name'])
+                    self.assertEqual(json.loads(row['options']),update['options'])
+                    images=list(dict.fromkeys([product['images'][0], *product['images'], *update['images']]))
+                    stock=sum(option['stock'] for option in update['options'])
                 if images is not None:
                     self.assertEqual(json.loads(row['images']),images)
                     for image in images:self.assertTrue((Path(__file__).parent/image.lstrip('/')).is_file())

@@ -110,7 +110,7 @@ def init():
         if load_bundled_catalog:
             from catalog_import import apply_catalog
             apply_catalog(c, ROOT)
-        from maintenance import apply_catalog_reset, apply_requested_stock_reset, group_dragon_series
+        from maintenance import apply_catalog_reset, apply_requested_stock_reset, group_dragon_series, update_education_first
         apply_requested_stock_reset(c,existing_store)
         if load_bundled_catalog:
             from supplier_import import apply_supplier_catalog
@@ -122,6 +122,7 @@ def init():
         apply_catalog_reset(c, existing_store)
         if load_bundled_catalog:
             group_dragon_series(c)
+            update_education_first(c, ROOT)
 
 def money(value):
     n = round(float(value)*1000)

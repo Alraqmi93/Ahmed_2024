@@ -1,0 +1,41 @@
+{
+  "name": "التعليم أولا",
+  "images": [
+    "/catalog-images/a2e80160848c5f496a90cb37.webp",
+    "/catalog-images/719be427f08bce5ef843be3c.webp",
+    "/catalog-images/42ea38244b485f3e61963097.webp",
+    "/catalog-images/4fbc581ce5e6c2bb8b6df084.webp",
+    "/catalog-images/eb83c041d3b84e3625c25949.webp",
+    "/catalog-images/5376880d43a532f8a4e2e0fa.webp"
+  ],
+  "options": [
+    {
+      "id": "RD29-B",
+      "label": "الألوان",
+      "stock": 1,
+      "price": null,
+      "active": true
+    },
+    {
+      "id": "RD29-A",
+      "label": "الكلمات الأولى",
+      "stock": 0,
+      "price": null,
+      "active": true
+    },
+    {
+      "id": "RD29-D",
+      "label": "الأرقام",
+      "stock": 3,
+      "price": null,
+      "active": true
+    },
+    {
+      "id": "RD29-C",
+      "label": "الحيوانات",
+      "stock": 0,
+      "price": null,
+      "active": true
+    }
+  ]
+}
