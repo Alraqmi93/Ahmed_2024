@@ -1,0 +1,25 @@
+{
+  "version": "owner-supplier-batch-2026-12-05-05-v1",
+  "products": [
+    {
+      "source_url": "https://moon-edu.com/product/this-is-our-religion-book/",
+      "source_sku": "000084",
+      "name": "كتاب هذا ديننا - MOON EDU",
+      "description": "كتاب تعليمي ممتع يعرّف الأطفال بأساسيات الإسلام، من الأمة والصلاة ورمضان والحج إلى الشهادتين والزكاة والصدقة وسيرة النبي ﷺ، مع مفاجآت وألوان مبهجة ومرآة لزيادة التفاعل والمتعة.",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/dbb2d9390ddb0e02c35ade2b.webp",
+        "/catalog-images/7e2a5cc69ac3cfb78d10b66d.webp",
+        "/catalog-images/3823759f214f78c36e080af7.webp",
+        "/catalog-images/8df25e2d8dc3987950a8e6d0.webp"
+      ],
+      "price": 0,
+      "source_price": "16.00",
+      "source_currency": "USD",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    }
+  ]
+}
