@@ -5,6 +5,17 @@ from datetime import datetime, timezone
 ACTION_ID='owner-stock-five-2026-11-06'
 EXPIRES_AT=datetime(2026,11,8,tzinfo=timezone.utc)
 CATALOG_RESET_ACTION = 'owner-zero-stock-and-prices-2026-12-05'
+DRAGON_SERIES_ACTION = 'owner-group-dragon-series-2026-12-05'
+DRAGON_SERIES_EDITIONS = (
+    ('81336', 'الإصغاء'),
+    ('81337', 'الإعتذار'),
+    ('81334', 'الإنتظار'),
+    ('81333', 'المساعدة'),
+    ('81335', 'المشاركة'),
+    ('81339', 'أن يقول: لو سمحت'),
+    ('81338', 'أن يقول: مرحبا'),
+    ('81332', 'أن يقول: شكرا لك'),
+)
 
 
 def ensure_maintenance_table(connection):
@@ -64,6 +75,54 @@ def apply_requested_stock_reset(connection,existing_store,now=None):
             connection.execute('UPDATE products SET stock=?,options=? WHERE id=?',(stock,json.dumps(options,ensure_ascii=False),product['id']))
             products_updated+=1
     connection.execute('INSERT INTO maintenance_runs(action_id,status,products_updated,options_updated) VALUES(?,?,?,?)',(ACTION_ID,status,products_updated,options_updated))
+
+
+def group_dragon_series(connection):
+    """Group the eight separate editions after the bundled catalog imports."""
+    ensure_maintenance_table(connection)
+    if connection.execute('SELECT 1 FROM maintenance_runs WHERE action_id=?',
+                          (DRAGON_SERIES_ACTION,)).fetchone():
+        return
+
+    editions = []
+    for sku, label in DRAGON_SERIES_EDITIONS:
+        matches = connection.execute(
+            'SELECT * FROM products WHERE source_sku=? AND deleted=0',
+            ('daralmaarefpublisher.com:' + sku,),
+        ).fetchall()
+        if len(matches) != 1 or json.loads(matches[0]['options']):
+            return
+        editions.append((matches[0], sku, label))
+
+    parent = editions[0][0]
+    options = [
+        {'id': 'dragon-' + sku, 'label': label, 'stock': row['stock'],
+         'price': row['price'], 'active': True}
+        for row, sku, label in editions
+    ]
+    images = list(dict.fromkeys(
+        image for row, _, _ in editions
+        for image in [row['image_url'], *json.loads(row['images'])] if image
+    ))
+    claimed = connection.execute(
+        '''INSERT INTO maintenance_runs(action_id,status,products_updated,options_updated)
+           VALUES(?,'applied',?,?) ON CONFLICT(action_id) DO NOTHING''',
+        (DRAGON_SERIES_ACTION, len(editions), len(options)),
+    )
+    if not claimed.rowcount:
+        return
+    connection.execute(
+        '''UPDATE products SET name=?,name_en=?,description=?,description_en=?,
+           image_url=?,images=?,options=?,stock=?,active=1 WHERE id=?''',
+        ('كيف تعلم تنينك', '', 'سلسلة قصص للأطفال عن آداب التعامل مع الآخرين. اختر عنوان القصة من الخيارات.',
+         '', images[0] if images else '', json.dumps(images, ensure_ascii=False),
+         json.dumps(options, ensure_ascii=False), sum(option['stock'] for option in options),
+         parent['id']),
+    )
+    connection.executemany(
+        'UPDATE products SET active=0,stock=0 WHERE id=?',
+        [(row['id'],) for row, _, _ in editions[1:]],
+    )
 
 
 SUPPLIER_STOCK_ACTION='owner-seven-books-stock-five-2026-11-06'

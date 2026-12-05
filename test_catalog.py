@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from catalog_import import apply_catalog
+from maintenance import DRAGON_SERIES_EDITIONS
 
 
 class CatalogTest(unittest.TestCase):
@@ -35,18 +36,34 @@ class CatalogTest(unittest.TestCase):
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261205.json').read_text(encoding='utf-8'))['products']
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261205-02.json').read_text(encoding='utf-8'))['products']
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261205-03.json').read_text(encoding='utf-8'))['products']
+        by_sku={product['source_sku']:product for product in expected}
+        dragon_books=[by_sku['daralmaarefpublisher.com:'+sku] for sku, _ in DRAGON_SERIES_EDITIONS]
         with self.server.db() as c:
             rows=c.execute("SELECT * FROM products WHERE source_url<>''").fetchall()
             self.assertEqual(len(rows),len(expected))
-            self.assertEqual(c.execute('SELECT count(*) FROM products WHERE active=1').fetchone()[0],len(expected))
+            self.assertEqual(c.execute('SELECT count(*) FROM products WHERE active=1').fetchone()[0],len(expected)-7)
             for row in rows:
                 product=next(p for p in expected if p['source_url']==row['source_url'])
                 self.assertEqual(row['price'],product['price'])
                 self.assertEqual(row['source_currency'],product['source_currency'])
-                if 'images' in product:
-                    self.assertEqual(json.loads(row['images']),product['images'])
-                    for image in product['images']:self.assertTrue((Path(__file__).parent/image.lstrip('/')).is_file())
-                self.assertEqual(row['stock'],product.get('initial_stock',0))
+                images=product.get('images')
+                stock=product.get('initial_stock',0)
+                if product == dragon_books[0]:
+                    self.assertEqual(row['name'],'كيف تعلم تنينك')
+                    self.assertEqual(row['active'],1)
+                    images=list(dict.fromkeys(image for book in dragon_books for image in book['images']))
+                    options=json.loads(row['options'])
+                    self.assertEqual([o['label'] for o in options],[label for _, label in DRAGON_SERIES_EDITIONS])
+                    self.assertEqual([o['stock'] for o in options],[book.get('initial_stock',0) for book in dragon_books])
+                    self.assertEqual([o['price'] for o in options],[book['price'] for book in dragon_books])
+                    stock=sum(o['stock'] for o in options)
+                elif product in dragon_books:
+                    self.assertEqual(row['active'],0)
+                    stock=0
+                if images is not None:
+                    self.assertEqual(json.loads(row['images']),images)
+                    for image in images:self.assertTrue((Path(__file__).parent/image.lstrip('/')).is_file())
+                self.assertEqual(row['stock'],stock)
                 self.assertEqual(row['cost_known'],0)
                 self.assertTrue((Path(__file__).parent/row['image_url'].lstrip('/')).is_file())
             first=rows[0]['id']

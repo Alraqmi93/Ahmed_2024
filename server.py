@@ -61,6 +61,7 @@ def db():
     return c
 
 def init():
+    load_bundled_catalog = os.environ.get('LOAD_BUNDLED_CATALOG', '1') != '0'
     with db() as c:
         existing_store=bool(c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='products'").fetchone())
         if existing_store:existing_store=c.execute('SELECT count(*) FROM products').fetchone()[0]>0
@@ -106,12 +107,12 @@ def init():
                 ('My First Words','books','0–2','English',4200,2000,10,'ABC','Sample product: discover everyday words together.'),
                 ('حلّ وامرح','books','6–8','العربية',5800,2800,4,'✏️','منتج تجريبي: أنشطة وألغاز لتطوير التفكير والإبداع.'),
                 ('حلقات سيليكون ملونة','toys','0–2','—',7500,4000,5,'🌈','منتج تجريبي. أضف مواصفات العمر والسلامة من المورد قبل البيع.')])
-        if os.environ.get('LOAD_BUNDLED_CATALOG','1') != '0':
+        if load_bundled_catalog:
             from catalog_import import apply_catalog
             apply_catalog(c, ROOT)
-        from maintenance import apply_catalog_reset, apply_requested_stock_reset
+        from maintenance import apply_catalog_reset, apply_requested_stock_reset, group_dragon_series
         apply_requested_stock_reset(c,existing_store)
-        if os.environ.get('LOAD_BUNDLED_CATALOG','1') != '0':
+        if load_bundled_catalog:
             from supplier_import import apply_supplier_catalog
             apply_supplier_catalog(c,ROOT)
             from maintenance import apply_seven_books_stock_reset
@@ -119,6 +120,8 @@ def init():
             from maintenance import unhide_uploaded_batch_once
             unhide_uploaded_batch_once(c,ROOT,existing_store)
         apply_catalog_reset(c, existing_store)
+        if load_bundled_catalog:
+            group_dragon_series(c)
 
 def money(value):
     n = round(float(value)*1000)
