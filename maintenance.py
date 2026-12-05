@@ -4,12 +4,48 @@ from datetime import datetime, timezone
 
 ACTION_ID='owner-stock-five-2026-11-06'
 EXPIRES_AT=datetime(2026,11,8,tzinfo=timezone.utc)
+CATALOG_RESET_ACTION = 'owner-zero-stock-and-prices-2026-12-05'
 
 
-def apply_requested_stock_reset(connection,existing_store,now=None):
+def ensure_maintenance_table(connection):
     connection.execute('''CREATE TABLE IF NOT EXISTS maintenance_runs(
         action_id TEXT PRIMARY KEY,status TEXT NOT NULL,products_updated INTEGER NOT NULL,
         options_updated INTEGER NOT NULL,applied_at TEXT DEFAULT CURRENT_TIMESTAMP)''')
+
+
+def apply_catalog_reset(connection, existing_store):
+    """Reset current catalog values once, in the startup transaction."""
+    ensure_maintenance_table(connection)
+    status = 'applied' if existing_store else 'skipped_new_store'
+    claimed = connection.execute(
+        '''INSERT INTO maintenance_runs(action_id,status,products_updated,options_updated)
+           VALUES(?,?,0,0) ON CONFLICT(action_id) DO NOTHING''',
+        (CATALOG_RESET_ACTION, status),
+    )
+    if not claimed.rowcount or not existing_store:
+        return
+
+    products = connection.execute('SELECT id,options FROM products WHERE deleted=0').fetchall()
+    options_updated = 0
+    for product in products:
+        options = json.loads(product['options'])
+        for option in options:
+            option['stock'] = 0
+            if option.get('price') is not None:
+                option['price'] = 0
+        options_updated += len(options)
+        connection.execute(
+            'UPDATE products SET stock=0,price=0,cost=0,cost_known=1,options=? WHERE id=?',
+            (json.dumps(options, ensure_ascii=False), product['id']),
+        )
+    connection.execute(
+        'UPDATE maintenance_runs SET products_updated=?,options_updated=? WHERE action_id=?',
+        (len(products), options_updated, CATALOG_RESET_ACTION),
+    )
+
+
+def apply_requested_stock_reset(connection,existing_store,now=None):
+    ensure_maintenance_table(connection)
     if connection.execute('SELECT 1 FROM maintenance_runs WHERE action_id=?',(ACTION_ID,)).fetchone():
         return
     now=now or datetime.now(timezone.utc)
