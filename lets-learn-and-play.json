@@ -1,0 +1,55 @@
+{
+  "version": "darrabie-rd142-series-2026-12-05-v1",
+  "products": [
+    {
+      "source_url": "https://darrabieshop.com/collections/%D9%84%D9%86%D8%AA%D8%B9%D9%84%D9%85-%D9%88%D9%86%D9%84%D8%B9%D8%A8",
+      "source_sku": "darrabieshop.com:RD142-series",
+      "name": "لنتعلم و نلعب",
+      "description": "سلسلة كتب تفاعلية للتعلّم واللعب، بأربعة عناوين عن البناء والديناصورات والطوارئ والمزرعة. يحتوي كل كتاب على أكثر من 20 قطعة أحجية.\nالقياس: 26.4 × 23.1 × 2.1 سم. عدد الصفحات: 8. الغلاف: كرتون مقوّى.",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/304c087a8ea48514ec04e780.webp",
+        "/catalog-images/9a1322f7c58467fc8b8ad99d.webp",
+        "/catalog-images/dd6d7964a530af0d9ab1fb40.webp",
+        "/catalog-images/eb2acee0da2329320d787e81.webp"
+      ],
+      "price": 0,
+      "source_price": "73.5",
+      "source_currency": "AED",
+      "initial_stock": 9,
+      "initial_options": [
+        {
+          "id": "RD142-B",
+          "label": "البناء",
+          "stock": 3,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "RD142-D",
+          "label": "الديناصورات",
+          "stock": 0,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "RD142-C",
+          "label": "الطواري",
+          "stock": 3,
+          "price": null,
+          "active": true
+        },
+        {
+          "id": "RD142-A",
+          "label": "المزرعة",
+          "stock": 3,
+          "price": null,
+          "active": true
+        }
+      ],
+      "categories": [
+        "board-books"
+      ]
+    }
+  ]
+}
