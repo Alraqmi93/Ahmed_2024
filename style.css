@@ -39,3 +39,5 @@ body{background:var(--cream);color:var(--ink)}button{border-radius:10px}button:h
 .full-order-message[dir=rtl]{text-align:right}.full-order-message[dir=ltr]{text-align:left}
 
 .product-stock-editor button{margin-block-start:6px;padding:6px 10px;font-size:.8rem}
+
+.low-stock-important{color:#ad2028}

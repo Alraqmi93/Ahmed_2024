@@ -199,6 +199,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(400,{'error':'Choose a valid period and date / اختر فترة وتاريخاً صحيحين'})
             with db() as c:
                 data = {k:[dict(r) for r in c.execute('SELECT * FROM '+ k + ' ORDER BY id DESC')] for k in ['products','orders','purchases','adjustments']}
+                from low_stock import email_config, low_stock, IMPORTANT_ORDERS, ORDER_DAYS, THRESHOLD
+                data['low_stock'] = {
+                    'items': low_stock(c), 'email_configured': bool(email_config()),
+                    'threshold': THRESHOLD, 'important_orders': IMPORTANT_ORDERS, 'order_days': ORDER_DAYS,
+                }
                 data['promos']=[dict(r) for r in c.execute('SELECT * FROM promos ORDER BY code')]
                 data['products']=[product_json(p) for p in data['products'] if not p['deleted']]
                 for purchase in data['purchases']:

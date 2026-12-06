@@ -3,11 +3,13 @@ from email.message import Message
 from http import HTTPStatus
 from io import BytesIO
 import server
+from low_stock import start_alerts
 
 if not server.PASSWORD:
     raise RuntimeError('Set ADMIN_PASSWORD before starting the production service')
 
 server.init()
+start_alerts(server.db)
 
 
 class Request(server.Handler):

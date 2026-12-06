@@ -219,8 +219,30 @@ function bindInventory(){
  $$('[data-edit]').forEach(b=>b.onclick=()=>productForm(adminData.products.find(p=>p.id===+b.dataset.edit)));
  $$('[data-archive]').forEach(b=>b.onclick=async()=>{const p=adminData.products.find(p=>p.id===+b.dataset.archive);if(p.active&&!confirm(t('إخفاء المنتج ونقله إلى المخفية؟','Hide this product and move it to Hidden items?')))return;try{await api('/api/admin/archive',{id:p.id,active:!p.active});inventorySelected.delete(p.id);await refresh()}catch(error){toast(error.message)}});
 }
-function renderAdmin(){const a=adminData;$('#admin h1').textContent=t('إدارة المتجر','Shop management');$('#logout').textContent=t('تسجيل الخروج','Sign out');$('#admin>p').textContent=t('يُحسب الربح الإجمالي من المبيعات المكتملة والتكاليف المعروفة، ويشمل صافي الربح المصاريف والدخل الإضافي المسجلين. تُستبعد الطلبات ذات التكلفة المجهولة من الربح، لذا يبقى الربح غير مكتمل حتى تُعرف تكاليفها. يتم التحقق من التحويلات يدوياً.','Gross profit uses completed sales and known product costs. Net profit also includes the expenses and extra income you record. Unknown-cost orders are excluded from profit, so the profit figure is incomplete until their costs are known. Transfers are verified manually.');const tabs={inventory:t('المخزون','Inventory'),orders:t('طلبات العملاء','Customer orders'),purchases:t('مشتريات الموردين','Supplier purchases'),promos:t('رموز الخصم','Promo codes'),expenses:t('التكاليف الإضافية','Additional costs'),analysis:t('الأكثر مبيعاً والمواسم','Bestsellers & seasons'),settings:t('إعدادات الدفع','Payment settings')};$$('[data-view]').forEach(b=>{b.textContent=tabs[b.dataset.view];b.classList.toggle('active',view===b.dataset.view)});renderStatistics();renderProductSales();$('#current-metrics').textContent=t('الوضع الحالي (كل التواريخ): ','Current snapshot (all dates): ')+t('طلبات مفتوحة: ','Open orders: ')+a.orders.filter(o=>!['completed','cancelled'].includes(o.status)).length+' · '+t('منتجات بمخزون منخفض: ','Low-stock products: ')+a.products.filter(p=>p.active&&p.stock<=5).length;let html='';
+function lowStockPanel(report){
+ const {items,email_configured,threshold,important_orders,order_days}=report;
+ const caption=t(`الكميات أقل من ${threshold}. يُعدّ الصنف مهمًا إذا ظهر في ${important_orders} طلبات مؤكدة أو مدفوعة أو مكتملة على الأقل خلال آخر ${order_days} يومًا.`,
+  `Fewer than ${threshold} in stock. Important means at least ${important_orders} confirmed, paid, or completed orders in the last ${order_days} days.`);
+ const emailStatus=email_configured?t('تنبيهات البريد مفعّلة.','Email alerts are configured.'):
+  t('يلزم إعداد البريد على Render لتفعيل التنبيهات.','Configure email in Render to enable alerts.');
+ const rows=items.map(item=>`<tr>
+  <td>${esc(lang==='en'&&item.name_en?item.name_en:item.name)}${item.option_label?`<small>${esc(item.option_label)}</small>`:''}
+      ${item.active?'':`<small>${t('مخفي','Hidden')}</small>`}</td>
+  <td>${item.stock}</td><td>${item.recent_orders}</td>
+  <td>${item.important?`<strong class="low-stock-important">${t('مهم','Important')}</strong>`:t('عادي','Normal')}</td>
+  <td><button data-edit="${item.product_id}">${t('تعديل','Edit')}</button></td>
+ </tr>`).join('');
+ return `<p>${caption}</p><p class="inventory-note">${emailStatus}</p>
+  ${rows?`<div class="table-wrap"><table><thead><tr>
+    <th scope="col">${t('المنتج / الخيار','Product / option')}</th>
+    <th scope="col">${t('المخزون','Stock')}</th>
+    <th scope="col">${t('الطلبات الأخيرة','Recent orders')}</th>
+    <th scope="col">${t('الأهمية','Priority')}</th><th scope="col">${t('الإجراء','Action')}</th>
+  </tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="empty">${t('لا توجد أصناف بمخزون منخفض.','No items are low on stock.')}</p>`}`;
+}
+function renderAdmin(){const a=adminData;$('#admin h1').textContent=t('إدارة المتجر','Shop management');$('#logout').textContent=t('تسجيل الخروج','Sign out');$('#admin>p').textContent=t('يُحسب الربح الإجمالي من المبيعات المكتملة والتكاليف المعروفة، ويشمل صافي الربح المصاريف والدخل الإضافي المسجلين. تُستبعد الطلبات ذات التكلفة المجهولة من الربح، لذا يبقى الربح غير مكتمل حتى تُعرف تكاليفها. يتم التحقق من التحويلات يدوياً.','Gross profit uses completed sales and known product costs. Net profit also includes the expenses and extra income you record. Unknown-cost orders are excluded from profit, so the profit figure is incomplete until their costs are known. Transfers are verified manually.');const tabs={inventory:t('المخزون','Inventory'),'low-stock':t('المخزون المنخفض','Low stock'),orders:t('طلبات العملاء','Customer orders'),purchases:t('مشتريات الموردين','Supplier purchases'),promos:t('رموز الخصم','Promo codes'),expenses:t('التكاليف الإضافية','Additional costs'),analysis:t('الأكثر مبيعاً والمواسم','Bestsellers & seasons'),settings:t('إعدادات الدفع','Payment settings')};$$('[data-view]').forEach(b=>{b.textContent=tabs[b.dataset.view];b.classList.toggle('active',view===b.dataset.view)});renderStatistics();renderProductSales();$('#current-metrics').textContent=t('الوضع الحالي (كل التواريخ): ','Current snapshot (all dates): ')+t('طلبات مفتوحة: ','Open orders: ')+a.orders.filter(o=>!['completed','cancelled'].includes(o.status)).length+' · '+t('أصناف بمخزون منخفض: ','Low-stock items: ')+a.low_stock.items.length;let html='';
 if(view==='inventory'){html=inventoryPanel()}
+if(view==='low-stock'){html=lowStockPanel(a.low_stock)}
 if(view==='promos'){html=promoPanel()}
 if(view==='orders'){
  const list=a.orders.filter(o=>orderFilter==='all'||(orderFilter==='whatsapp'?o.whatsapp_opened_at:orderFilter==='pending'?!['completed','cancelled'].includes(o.status):o.status===orderFilter));
