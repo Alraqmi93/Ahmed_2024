@@ -204,6 +204,8 @@ class Handler(BaseHTTPRequestHandler):
                     'items': low_stock(c), 'email_configured': bool(email_config()),
                     'threshold': THRESHOLD, 'important_orders': IMPORTANT_ORDERS, 'order_days': ORDER_DAYS,
                 }
+                from customers import customer_summary
+                data['customers'] = customer_summary(data['orders'])
                 data['promos']=[dict(r) for r in c.execute('SELECT * FROM promos ORDER BY code')]
                 data['products']=[product_json(p) for p in data['products'] if not p['deleted']]
                 for purchase in data['purchases']:
