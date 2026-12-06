@@ -27,6 +27,33 @@ def ensure_maintenance_table(connection):
         options_updated INTEGER NOT NULL,applied_at TEXT DEFAULT CURRENT_TIMESTAMP)''')
 
 
+def clear_owner_test_orders_and_promos(connection):
+    """Apply the authorized cleanup once, without issuing any stock adjustments."""
+    ensure_maintenance_table(connection)
+    action = 'owner-clear-test-orders-and-promos-2026-12-07'
+    # Order timestamps are UTC. Keep any order placed after the cleanup request.
+    cutoff = '2026-12-06 20:19:10'
+    claimed = connection.execute(
+        """INSERT INTO maintenance_runs(action_id,status,products_updated,options_updated)
+           VALUES(?,'applied',0,0) ON CONFLICT(action_id) DO NOTHING""",
+        (action,),
+    )
+    if not claimed.rowcount:
+        return
+    connection.execute(
+        """DELETE FROM lines WHERE order_id IN
+           (SELECT id FROM orders WHERE created IS NULL OR created<=?)""",
+        (cutoff,),
+    )
+    connection.execute(
+        """DELETE FROM adjustments WHERE order_id IN
+           (SELECT id FROM orders WHERE created IS NULL OR created<=?)""",
+        (cutoff,),
+    )
+    connection.execute('DELETE FROM orders WHERE created IS NULL OR created<=?', (cutoff,))
+    connection.execute('DELETE FROM promos')
+
+
 def apply_catalog_reset(connection, existing_store):
     """Reset current catalog values once, in the startup transaction."""
     ensure_maintenance_table(connection)
