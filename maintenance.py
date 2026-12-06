@@ -115,27 +115,43 @@ def update_education_first(connection, root):
 
 
 def group_dragon_series(connection):
-    """Group the eight separate editions after the bundled catalog imports."""
+    group_product_editions(
+        connection, DRAGON_SERIES_ACTION, 'كيف تعلم تنينك',
+        [('daralmaarefpublisher.com:' + sku, 'dragon-' + sku, label)
+         for sku, label in DRAGON_SERIES_EDITIONS],
+        description='سلسلة قصص للأطفال عن آداب التعامل مع الآخرين. اختر عنوان القصة من الخيارات.',
+    )
+
+
+def group_interactive_book(connection):
+    group_product_editions(
+        connection, 'owner-group-interactive-book-2026-12-06', 'الكتاب التفاعلي',
+        [('RD156-B', 'RD156-B', 'المدينة'), ('RD156-A', 'RD156-A', 'المزرعة')],
+    )
+
+
+def group_product_editions(connection, action_id, name, edition_specs, description=None):
+    """Consolidate existing editions while retaining the original product records."""
     ensure_maintenance_table(connection)
     if connection.execute('SELECT 1 FROM maintenance_runs WHERE action_id=?',
-                          (DRAGON_SERIES_ACTION,)).fetchone():
+                          (action_id,)).fetchone():
         return
 
     editions = []
-    for sku, label in DRAGON_SERIES_EDITIONS:
+    for sku, option_id, label in edition_specs:
         matches = connection.execute(
             'SELECT * FROM products WHERE source_sku=? AND deleted=0',
-            ('daralmaarefpublisher.com:' + sku,),
+            (sku,),
         ).fetchall()
         if len(matches) != 1 or json.loads(matches[0]['options']):
             return
-        editions.append((matches[0], sku, label))
+        editions.append((matches[0], option_id, label))
 
     parent = editions[0][0]
     options = [
-        {'id': 'dragon-' + sku, 'label': label, 'stock': row['stock'],
+        {'id': option_id, 'label': label, 'stock': row['stock'],
          'price': row['price'], 'active': True}
-        for row, sku, label in editions
+        for row, option_id, label in editions
     ]
     images = list(dict.fromkeys(
         image for row, _, _ in editions
@@ -144,14 +160,14 @@ def group_dragon_series(connection):
     claimed = connection.execute(
         '''INSERT INTO maintenance_runs(action_id,status,products_updated,options_updated)
            VALUES(?,'applied',?,?) ON CONFLICT(action_id) DO NOTHING''',
-        (DRAGON_SERIES_ACTION, len(editions), len(options)),
+        (action_id, len(editions), len(options)),
     )
     if not claimed.rowcount:
         return
     connection.execute(
         '''UPDATE products SET name=?,name_en=?,description=?,description_en=?,
            image_url=?,images=?,options=?,stock=?,active=1 WHERE id=?''',
-        ('كيف تعلم تنينك', '', 'سلسلة قصص للأطفال عن آداب التعامل مع الآخرين. اختر عنوان القصة من الخيارات.',
+        (name, '', parent['description'] if description is None else description,
          '', images[0] if images else '', json.dumps(images, ensure_ascii=False),
          json.dumps(options, ensure_ascii=False), sum(option['stock'] for option in options),
          parent['id']),

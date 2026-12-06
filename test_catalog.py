@@ -70,7 +70,7 @@ class CatalogTest(unittest.TestCase):
         with self.server.db() as c:
             rows=c.execute("SELECT * FROM products WHERE source_url<>'' OR source_sku LIKE 'owner:%'").fetchall()
             self.assertEqual(len(rows),len(expected))
-            self.assertEqual(c.execute('SELECT count(*) FROM products WHERE active=1').fetchone()[0],len(expected)-7)
+            self.assertEqual(c.execute('SELECT count(*) FROM products WHERE active=1').fetchone()[0],len(expected)-8)
             for row in rows:
                 product=next(p for p in expected if p['source_url']==row['source_url'] and p['source_sku']==row['source_sku'])
                 self.assertEqual(row['price'],product['price'])
@@ -89,6 +89,16 @@ class CatalogTest(unittest.TestCase):
                 elif product in dragon_books:
                     self.assertEqual(row['active'],0)
                     stock=0
+                elif product['source_sku']=='RD156-B':
+                    farm=by_sku['RD156-A']
+                    self.assertEqual((row['name'],row['active']),('الكتاب التفاعلي',1))
+                    images=list(dict.fromkeys(product['images']+farm['images']))
+                    options=json.loads(row['options'])
+                    self.assertEqual([(o['id'],o['label'],o['price'],o['stock']) for o in options],
+                                     [('RD156-B','المدينة',product['price'],0),
+                                      ('RD156-A','المزرعة',farm['price'],0)])
+                elif product['source_sku']=='RD156-A':
+                    self.assertEqual((row['active'],row['stock']),(0,0))
                 elif product['source_sku']=='RD29-D':
                     update=json.loads(Path(__file__).with_name('education-first-options.json').read_text(encoding='utf-8'))
                     self.assertEqual(row['name'],update['name'])
