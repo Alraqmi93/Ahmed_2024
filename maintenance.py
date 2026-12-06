@@ -142,6 +142,15 @@ def group_i_spy_books(connection):
     )
 
 
+def group_touch_books(connection):
+    group_product_editions(
+        connection, 'owner-group-touch-books-2026-12-06', 'أتعلم بحاسة اللمس',
+        [('81192', 'bear', 'ما الذي تحبه الدبة؟'),
+         ('9786144631690', 'duck', 'ما الذي تحبه البطة الصغيرة؟')],
+        description='كتابان مصوّران يتيحان للطفل اكتشاف ملمس الأشياء أثناء القراءة. اختر قصة الدبة أو قصة البطة الصغيرة.',
+    )
+
+
 def group_product_editions(connection, action_id, name, edition_specs, description=None):
     """Consolidate existing editions while retaining the original product records."""
     ensure_maintenance_table(connection)

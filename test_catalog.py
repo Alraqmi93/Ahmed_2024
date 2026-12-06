@@ -74,7 +74,7 @@ class CatalogTest(unittest.TestCase):
         with self.server.db() as c:
             rows=c.execute("SELECT * FROM products WHERE source_url<>'' OR source_sku LIKE 'owner:%'").fetchall()
             self.assertEqual(len(rows),len(expected))
-            self.assertEqual(c.execute('SELECT count(*) FROM products WHERE active=1').fetchone()[0],len(expected)-11)
+            self.assertEqual(c.execute('SELECT count(*) FROM products WHERE active=1').fetchone()[0],len(expected)-12)
             for row in rows:
                 product=next(p for p in expected if p['source_url']==row['source_url'] and p['source_sku']==row['source_sku'])
                 self.assertEqual(row['price'],product['price'])
@@ -112,6 +112,16 @@ class CatalogTest(unittest.TestCase):
                     self.assertEqual([o['stock'] for o in options],[0]*4)
                     self.assertEqual([o['price'] for o in options],[by_sku[sku]['price'] for sku in i_spy_skus])
                 elif product['source_sku'] in i_spy_skus:
+                    self.assertEqual((row['active'],row['stock']),(0,0))
+                elif product['source_sku']=='81192':
+                    duck=by_sku['9786144631690']
+                    self.assertEqual((row['name'],row['active']),('أتعلم بحاسة اللمس',1))
+                    images=list(dict.fromkeys(product['images']+duck['images']))
+                    options=json.loads(row['options'])
+                    self.assertEqual([(o['label'],o['price'],o['stock']) for o in options],
+                                     [('ما الذي تحبه الدبة؟',product['price'],0),
+                                      ('ما الذي تحبه البطة الصغيرة؟',duck['price'],0)])
+                elif product['source_sku']=='9786144631690':
                     self.assertEqual((row['active'],row['stock']),(0,0))
                 elif product['source_sku']=='RD29-D':
                     update=json.loads(Path(__file__).with_name('education-first-options.json').read_text(encoding='utf-8'))

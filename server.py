@@ -112,7 +112,7 @@ def init():
             apply_catalog(c, ROOT)
         from maintenance import (
             apply_catalog_reset, apply_requested_stock_reset, group_dragon_series,
-            group_i_spy_books, group_interactive_book, update_education_first,
+            group_i_spy_books, group_interactive_book, group_touch_books, update_education_first,
         )
         apply_requested_stock_reset(c,existing_store)
         if load_bundled_catalog:
@@ -128,6 +128,7 @@ def init():
             update_education_first(c, ROOT)
             group_interactive_book(c)
             group_i_spy_books(c)
+            group_touch_books(c)
 
 def money(value):
     n = round(float(value)*1000)
