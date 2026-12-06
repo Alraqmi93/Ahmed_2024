@@ -65,6 +65,7 @@ class CatalogTest(unittest.TestCase):
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261206.json').read_text(encoding='utf-8'))['products']
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261206-02.json').read_text(encoding='utf-8'))['products']
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261206-03.json').read_text(encoding='utf-8'))['products']
+        expected += json.loads(Path(__file__).with_name('supplier-batch-20261206-04.json').read_text(encoding='utf-8'))['products']
         by_sku={product['source_sku']:product for product in expected}
         dragon_books=[by_sku['daralmaarefpublisher.com:'+sku] for sku, _ in DRAGON_SERIES_EDITIONS]
         with self.server.db() as c:
