@@ -1,0 +1,22 @@
+{
+  "version": "owner-supplier-batch-2026-12-06-11-v1",
+  "products": [
+    {
+      "source_url": "https://dar-alkitab.com/ar/%D9%85%D9%86-%D8%A3%D9%8A%D9%86-%D9%8A%D8%A3%D8%AA%D9%8A-%D8%A7%D9%84%D8%A3%D8%B7%D9%81%D8%A7%D9%84%D8%9F/p620051115",
+      "source_sku": "",
+      "name": "من أين يأتي الأطفال؟",
+      "description": "كتاب مصوّر للأطفال يتناول سؤال «من أين يأتي الأطفال؟».",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/1270a63f4c21c08ae70ada7e.webp"
+      ],
+      "price": 0,
+      "source_price": "34.78",
+      "source_currency": "SAR",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    }
+  ]
+}
