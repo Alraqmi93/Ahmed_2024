@@ -8,7 +8,8 @@ from decimal import Decimal, InvalidOperation
 from datetime import date
 from product_photos import MAX_BODY, UPLOAD_PATTERN, save_uploads, valid_image_url
 from product_categories import normalize_categories,stored_categories
-from product_options import read_options, active_options, selected_option, save_options, adjust_stock
+from product_options import (read_options, active_options, selected_option, save_options, adjust_stock,
+                             physical_stock, stock_components)
 
 ROOT = Path(__file__).parent
 DATA = Path(os.environ.get('DATA_DIR', '/workspace/ahmed-business-data'))
@@ -113,6 +114,7 @@ def init():
         from maintenance import (
             apply_catalog_reset, apply_requested_stock_reset, group_dragon_series,
             group_i_spy_books, group_interactive_book, group_touch_books, update_education_first,
+            group_little_explorer,
         )
         apply_requested_stock_reset(c,existing_store)
         if load_bundled_catalog:
@@ -129,6 +131,7 @@ def init():
             group_interactive_book(c)
             group_i_spy_books(c)
             group_touch_books(c)
+            group_little_explorer(c)
 
 def money(value):
     n = round(float(value)*1000)
@@ -200,7 +203,7 @@ class Handler(BaseHTTPRequestHandler):
                 for purchase in data['purchases']:
                     product=c.execute('SELECT * FROM products WHERE id=?',(purchase['product_id'],)).fetchone()
                     purchase['product_name']=product['name'] if product else '#'+str(purchase['product_id'])
-                    purchase['product_options']=active_options(product) if product else []
+                    purchase['product_options']=[o for o in active_options(product) if not o.get('components')] if product else []
                 for o in data['orders']:
                     o.pop('payment_token',None)
                     o['lines']=[dict(r) for r in c.execute('SELECT * FROM lines WHERE order_id=?',(o['id'],))]
@@ -289,7 +292,7 @@ class Handler(BaseHTTPRequestHandler):
                     items=a['items']
                     if not items or len(items)>100: raise ValueError('السلة فارغة')
                     c.execute('BEGIN IMMEDIATE')
-                    lines=[]; seen=set()
+                    lines=[]; seen=set(); demand={}
                     for item in items:
                         pid=int(item['id']); qty=whole_quantity(item['quantity'],1,100)
                         option_id=str(item.get('option_id') or '')
@@ -299,9 +302,15 @@ class Handler(BaseHTTPRequestHandler):
                         if not p:raise ValueError('Product is unavailable')
                         option=selected_option(p,option_id)
                         if (option['stock'] if option else p['stock'])<qty: raise ValueError('الكمية المطلوبة غير متوفرة، حدّث السلة')
+                        available = {o['id']: o['stock'] for o in active_options(p)} if option else {None: p['stock']}
+                        for component_id in stock_components(option):
+                            key = pid, component_id
+                            demand[key] = demand.get(key, 0) + qty
+                            if demand[key] > available.get(component_id, 0):
+                                raise ValueError('الكمية المطلوبة غير متوفرة، حدّث السلة')
                         unit_price=option['price'] if option and option['price'] is not None else p['price']
                         lines.append((p,qty,option,unit_price))
-                    total=sum(price*q for p,q,option,price in lines); cost=sum(p['cost']*q for p,q,option,price in lines)
+                    total=sum(price*q for p,q,option,price in lines); cost=sum(p['cost']*q*len(stock_components(option)) for p,q,option,price in lines)
                     from promo_codes import discount_for,allocate_discount
                     subtotal=total
                     promo_code,discount=discount_for(c,a.get('promo_code',''),subtotal)
@@ -314,7 +323,7 @@ class Handler(BaseHTTPRequestHandler):
                     c.execute('UPDATE orders SET cost_known=? WHERE id=?',(int(all(p['cost_known'] for p,q,option,price in lines)),oid))
                     for line_index,(p,q,option,unit_price) in enumerate(lines):
                         option_id=option['id'] if option else None
-                        c.execute('INSERT INTO lines(order_id,product_id,name,quantity,price,cost,option_id,option_label,discount) VALUES(?,?,?,?,?,?,?,?,?)',(oid,p['id'],p['name'],q,unit_price,p['cost'],option_id,option['label'] if option else '',allocations[line_index]))
+                        c.execute('INSERT INTO lines(order_id,product_id,name,quantity,price,cost,option_id,option_label,discount) VALUES(?,?,?,?,?,?,?,?,?)',(oid,p['id'],p['name'],q,unit_price,p['cost']*len(stock_components(option)),option_id,option['label'] if option else '',allocations[line_index]))
                         adjust_stock(c,p['id'],option_id,-q)
                     c.commit()
                     return self.send(201,{'id':oid,'subtotal':subtotal,'discount':discount,'promo_code':promo_code,'total':total,'customer':customer,'phone':phone,'delivery_method':delivery,'address':address,'payment_token':token,'lines':[{'product_id':p['id'],'name':p['name'],'name_en':p['name_en'],'quantity':q,'price':price,'option_id':option['id'] if option else None,'option_label':option['label'] if option else ''} for p,q,option,price in lines]})
@@ -388,7 +397,7 @@ class Handler(BaseHTTPRequestHandler):
                         save_options(c,int(a['id']),a['options'],whole_quantity,money)
                     else:
                         current=c.execute('SELECT * FROM products WHERE id=?',(int(a['id']),)).fetchone()
-                        if active_options(current):c.execute('UPDATE products SET stock=? WHERE id=?',(sum(o['stock'] for o in active_options(current)),int(a['id'])))
+                        if active_options(current):c.execute('UPDATE products SET stock=? WHERE id=?',(physical_stock(active_options(current)),int(a['id'])))
                 elif path == '/api/admin/settings':
                     if 'whatsapp_number' in a:
                         number=str(a['whatsapp_number']).strip().replace(' ','').lstrip('+')
@@ -405,6 +414,8 @@ class Handler(BaseHTTPRequestHandler):
                     p=c.execute('SELECT * FROM products WHERE id=?',(pid,)).fetchone()
                     if not p: raise ValueError('المنتج غير موجود')
                     option=selected_option(p,str(a.get('option_id') or ''))
+                    if option and option.get('components'):
+                        raise ValueError('سجّل شراء كل كتاب من المجموعة على حدة')
                     status=a.get('status','received')
                     if status not in ['ordered','received']: raise ValueError('Invalid purchase status')
                     purchase_id=c.execute('INSERT INTO purchases(product_id,supplier,quantity,unit_cost,status,option_id,option_label) VALUES(?,?,?,?,?,?,?)',(pid,supplier,q,cost,status,option['id'] if option else None,option['label'] if option else '')).lastrowid
@@ -419,6 +430,8 @@ class Handler(BaseHTTPRequestHandler):
                     if not purchase: raise ValueError('Purchase already received or missing')
                     p=c.execute('SELECT * FROM products WHERE id=?',(purchase['product_id'],)).fetchone()
                     option=selected_option(p,str(a.get('option_id') or purchase['option_id'] or ''))
+                    if option and option.get('components'):
+                        raise ValueError('سجّل شراء كل كتاب من المجموعة على حدة')
                     q=purchase['quantity']; cost=purchase['unit_cost']
                     avg=round((p['stock']*p['cost']+q*cost)/(p['stock']+q))
                     adjust_stock(c,p['id'],option['id'] if option else None,q)

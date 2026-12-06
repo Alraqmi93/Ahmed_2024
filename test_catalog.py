@@ -75,10 +75,10 @@ class CatalogTest(unittest.TestCase):
         with self.server.db() as c:
             rows=c.execute("SELECT * FROM products WHERE source_url<>'' OR source_sku LIKE 'owner:%'").fetchall()
             self.assertEqual(len(rows),len(expected))
-            self.assertEqual(c.execute('SELECT count(*) FROM products WHERE active=1').fetchone()[0],len(expected)-12)
+            self.assertEqual(c.execute('SELECT count(*) FROM products WHERE active=1').fetchone()[0],len(expected)-18)
             for row in rows:
                 product=next(p for p in expected if p['source_url']==row['source_url'] and p['source_sku']==row['source_sku'])
-                self.assertEqual(row['price'],product['price'])
+                self.assertEqual(row['price'],3700 if product['source_sku']=='6460' else product['price'])
                 self.assertEqual(row['source_currency'],product['source_currency'])
                 images=product.get('images')
                 stock=product.get('initial_stock',0)
@@ -124,6 +124,29 @@ class CatalogTest(unittest.TestCase):
                                       ('ما الذي تحبه البطة الصغيرة؟',duck['price'],0)])
                 elif product['source_sku']=='9786144631690':
                     self.assertEqual((row['active'],row['stock']),(0,0))
+                elif product['source_sku']=='6460':
+                    self.assertEqual((row['name'],row['active']),('مجموعة المكتشف الصغير',1))
+                    editions=[by_sku[sku] for sku in (
+                        '6404','6405','Z.1713.16903943374582112','Z.1713.16903944813785493',
+                        'Z.1713.16903945646927462','Z.1713.16903952589636562')]
+                    images=list(dict.fromkeys(
+                        image for edition in [product,*editions]
+                        for image in [edition.get('image_url'),*edition.get('images',[])] if image
+                    ))
+                    options=json.loads(row['options'])
+                    self.assertEqual([o['label'] for o in options],
+                                     ['الطاهي المحترف','نأكل لننمو','الثمار الملونة',
+                                      'البذور و الزراعة','المجموعة كاملة'])
+                    self.assertEqual([o['stock'] for o in options],[9]*5)
+                    self.assertEqual(options[-1]['components'],[o['id'] for o in options[:-1]])
+                    self.assertEqual(options[-1]['price'],14800)
+                    stock=36
+                elif product['source_sku'] in (
+                    '6404','6405','Z.1713.16903943374582112','Z.1713.16903944813785493',
+                    'Z.1713.16903945646927462','Z.1713.16903952589636562',
+                ):
+                    self.assertEqual(row['active'],0)
+                    stock=0
                 elif product['source_sku']=='RD29-D':
                     update=json.loads(Path(__file__).with_name('education-first-options.json').read_text(encoding='utf-8'))
                     self.assertEqual(row['name'],update['name'])

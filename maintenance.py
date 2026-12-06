@@ -2,6 +2,8 @@
 import json
 from datetime import datetime, timezone
 
+from product_options import physical_stock, refresh_bundle_stock
+
 ACTION_ID='owner-stock-five-2026-11-06'
 EXPIRES_AT=datetime(2026,11,8,tzinfo=timezone.utc)
 CATALOG_RESET_ACTION = 'owner-zero-stock-and-prices-2026-12-05'
@@ -148,6 +150,68 @@ def group_touch_books(connection):
         [('81192', 'bear', 'ما الذي تحبه الدبة؟'),
          ('9786144631690', 'duck', 'ما الذي تحبه البطة الصغيرة؟')],
         description='كتابان مصوّران يتيحان للطفل اكتشاف ملمس الأشياء أثناء القراءة. اختر قصة الدبة أو قصة البطة الصغيرة.',
+    )
+
+
+def group_little_explorer(connection):
+    action = 'owner-group-little-explorer-2026-12-06'
+    ensure_maintenance_table(connection)
+    if connection.execute('SELECT 1 FROM maintenance_runs WHERE action_id=?', (action,)).fetchone():
+        return
+
+    required = ('6460', '6404', '6405')
+    legacy = ('Z.1713.16903943374582112', 'Z.1713.16903944813785493',
+              'Z.1713.16903945646927462', 'Z.1713.16903952589636562')
+    rows = {}
+    for sku in (*required, *legacy):
+        matches = connection.execute(
+            'SELECT * FROM products WHERE source_sku=? AND deleted=0', (sku,),
+        ).fetchall()
+        if not matches and sku in legacy:
+            continue
+        if len(matches) != 1 or json.loads(matches[0]['options']):
+            return
+        rows[sku] = matches[0]
+
+    parent, nutrition, fruit = (rows[sku] for sku in required)
+    book_price = nutrition['price'] or fruit['price'] or 3700
+    editions = (
+        ('chef', 'الطاهي المحترف', book_price),
+        ('nutrition', 'نأكل لننمو', nutrition['price'] or book_price),
+        ('fruit', 'الثمار الملونة', fruit['price'] or book_price),
+        ('seeds', 'البذور و الزراعة', book_price),
+    )
+    options = [
+        {'id': oid, 'label': label, 'price': price, 'stock': 9, 'active': True}
+        for oid, label, price in editions
+    ]
+    options.append({
+        'id': 'complete', 'label': 'المجموعة كاملة',
+        'price': sum(option['price'] for option in options), 'active': True,
+        'components': [option['id'] for option in options],
+    })
+    refresh_bundle_stock(options)
+    images = list(dict.fromkeys(
+        image for row in rows.values()
+        for image in [row['image_url'], *json.loads(row['images'])] if image
+    ))
+    claimed = connection.execute(
+        """INSERT INTO maintenance_runs(action_id,status,products_updated,options_updated)
+           VALUES(?,'applied',?,?) ON CONFLICT(action_id) DO NOTHING""",
+        (action, len(rows), len(options)),
+    )
+    if not claimed.rowcount:
+        return
+    connection.execute(
+        """UPDATE products SET name=?, price=?, image_url=?, images=?, options=?, stock=?, active=1
+           WHERE id=?""",
+        ('مجموعة المكتشف الصغير', min(price for _, _, price in editions),
+         images[0] if images else '', json.dumps(images, ensure_ascii=False),
+         json.dumps(options, ensure_ascii=False), physical_stock(options), parent['id']),
+    )
+    connection.executemany(
+        'UPDATE products SET active=0,stock=0 WHERE id=?',
+        [(row['id'],) for sku, row in rows.items() if sku != required[0]],
     )
 
 

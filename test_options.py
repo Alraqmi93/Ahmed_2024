@@ -1,4 +1,4 @@
-import http.cookiejar,json,os,secrets,subprocess,tempfile,time,unittest,urllib.request,urllib.error
+import http.cookiejar,json,os,secrets,sqlite3,subprocess,tempfile,time,unittest,urllib.request,urllib.error
 from pathlib import Path
 
 class OptionTest(unittest.TestCase):
@@ -44,5 +44,39 @@ class OptionTest(unittest.TestCase):
   self.assertEqual(len(private['archived_options']),1);self.assertEqual(private['archived_options'][0]['stock'],4)
   old=next(x for x in self.call('/api/admin')['orders'] if x['id']==o['id']);self.assertEqual(old['lines'][0]['option_label'],'Boys')
   self.assertEqual(next(x for x in self.call('/api/products') if x['id']==p['id'])['stock'],2)
+
+ def test_bundle_shares_component_stock_with_individual_orders(self):
+  self.call('/api/login',{'password':self.password})
+  self.call('/api/admin/settings',{'transfer_phone':'90000000'})
+  p=self.call('/api/admin')['products'][0]
+  options=[{'id':f'book-{i}','label':f'Book {i}','stock':2,'price':3700}
+           for i in range(4)]
+  options.append({'id':'collection','label':'Collection','stock':2,'price':14800,
+                  'components':[o['id'] for o in options]})
+  db_path=Path(self.tmp.name) / 'shop.sqlite3'
+  with sqlite3.connect(db_path) as db:
+   db.execute('UPDATE products SET options=?,stock=8 WHERE id=?',(json.dumps(options),p['id']))
+
+  def order(items,path='/api/orders'):
+   return self.call(path,{'customer':'Test','phone':'90000001','address':'Muscat',
+                          'delivery_method':'home','items':[
+                           {'id':p['id'],'option_id':oid,'quantity':count} for oid,count in items]})
+
+  def stock():
+   product=next(row for row in self.call('/api/products') if row['id']==p['id'])
+   return product['stock'],[option['stock'] for option in product['options']]
+
+  for path in ('/api/promos/quote','/api/orders'):
+   with self.assertRaises(urllib.error.HTTPError) as rejected:
+    order([('book-0',2),('collection',1)],path)
+   self.assertEqual(rejected.exception.code,400)
+  self.assertEqual(stock(),(8,[2,2,2,2,2]))
+  placed=order([('collection',1),('book-0',1)])
+  self.assertEqual(placed['total'],18500)
+  self.assertEqual(stock(),(3,[0,1,1,1,0]))
+  with self.assertRaises(urllib.error.HTTPError):
+   order([('collection',1)])
+  self.call('/api/admin/status',{'id':placed['id'],'status':'cancelled'})
+  self.assertEqual(stock(),(8,[2,2,2,2,2]))
 
 if __name__=='__main__':unittest.main()
