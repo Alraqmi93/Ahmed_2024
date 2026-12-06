@@ -1,0 +1,23 @@
+{
+  "version": "owner-supplier-batch-2026-12-06-07-v1",
+  "products": [
+    {
+      "source_url": "https://ktateeb.ae/product/034/",
+      "source_sku": "034",
+      "name": "كريم يسخر كثيراً",
+      "description": "من مجموعة كشمش للإنتاج الإبداعي – الكويت",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/661e9824ad9aed0774695943.webp",
+        "/catalog-images/5b60bd91579a60c6dce7b66d.webp"
+      ],
+      "price": 0,
+      "source_price": "30.00",
+      "source_currency": "AED",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    }
+  ]
+}
