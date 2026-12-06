@@ -1,0 +1,35 @@
+{
+  "version": "owner-cushi-boxes-2026-12-06-v1",
+  "products": [
+    {
+      "source_url": "",
+      "source_sku": "owner:cushi-i-am-a-big-girl",
+      "name": "أصبحت كبيرة",
+      "description": "تضم العلبة قصة «أصبحت كبيرة»، ولوحة خطوات بسيطة من القصة، وملصقات «أصبحت كبيرة»، ولوحة إنجاز وملصقات نجوم لتضع الطفلة نجمة على اللوحة بعد كل تجربة ناجحة.",
+      "language": "العربية",
+      "images": [],
+      "price": 0,
+      "source_price": "",
+      "source_currency": "",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "",
+      "source_sku": "owner:cushi-i-am-a-big-boy",
+      "name": "أصبحت كبيرًا",
+      "description": "تضم العلبة قصة «أصبحت كبيرًا»، ولوحة خطوات بسيطة من القصة، وملصقات «أصبحت كبيرًا»، ولوحة إنجاز وملصقات نجوم ليضع الطفل نجمة على اللوحة بعد كل تجربة ناجحة.",
+      "language": "العربية",
+      "images": [],
+      "price": 0,
+      "source_price": "",
+      "source_currency": "",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    }
+  ]
+}
