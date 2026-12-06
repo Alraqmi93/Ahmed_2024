@@ -37,3 +37,5 @@ body{background:var(--cream);color:var(--ink)}button{border-radius:10px}button:h
 #language.language-switch{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:8px 14px;border:2px solid #70428a;border-radius:999px;background:#fff;color:#70428a;white-space:nowrap;font-weight:600;flex-shrink:0}#language[data-current-language=en] [data-language=en],#language[data-current-language=ar] [data-language=ar]{background:#eee5f3;border-radius:12px;padding:4px 6px}#language:hover{background:#faf4fd}#language:focus-visible{outline:3px solid #70428a;outline-offset:3px}@media(max-width:800px){header nav{flex-wrap:wrap;gap:12px 22px}#language.language-switch{font-size:14px}}
 
 .full-order-message[dir=rtl]{text-align:right}.full-order-message[dir=ltr]{text-align:left}
+
+.product-stock-editor button{margin-block-start:6px;padding:6px 10px;font-size:.8rem}
