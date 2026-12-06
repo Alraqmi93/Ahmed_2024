@@ -295,10 +295,10 @@ def apply_seven_books_stock_reset(connection,existing_store,now=None):
         (SUPPLIER_STOCK_ACTION,status,products_updated,options_updated))
 
 
-def unhide_uploaded_batch_once(connection,root,existing_store):
+def unhide_uploaded_batch_once(connection,root,existing_store,filename='unhide-batch-20261112.json'):
     """One owner-authorized visibility update; later hides remain untouched."""
     from product_identity import existing_product
-    path=root/'unhide-batch-20261112.json'
+    path=root/filename
     if not path.exists():return
     manifest=json.loads(path.read_text(encoding='utf-8'));action=manifest['action_id']
     connection.execute("""CREATE TABLE IF NOT EXISTS maintenance_runs(

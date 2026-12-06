@@ -124,6 +124,7 @@ def init():
             apply_seven_books_stock_reset(c,existing_store)
             from maintenance import unhide_uploaded_batch_once
             unhide_uploaded_batch_once(c,ROOT,existing_store)
+            unhide_uploaded_batch_once(c,ROOT,existing_store,'supplier-batch-20261206-08.json')
         apply_catalog_reset(c, existing_store)
         if load_bundled_catalog:
             group_dragon_series(c)

@@ -70,6 +70,9 @@ class CatalogTest(unittest.TestCase):
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261206-06.json').read_text(encoding='utf-8'))['products']
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261206-07.json').read_text(encoding='utf-8'))['products']
         expected += json.loads(Path(__file__).with_name('owner-what-color-mom.json').read_text(encoding='utf-8'))['products']
+        uploaded_books=json.loads(Path(__file__).with_name('supplier-batch-20261206-08.json').read_text(encoding='utf-8'))['products']
+        expected.append(uploaded_books[-1])
+        weaning_images={p['name']:p['images'] for p in uploaded_books[:-1]}
         by_sku={product['source_sku']:product for product in expected}
         dragon_books=[by_sku['daralmaarefpublisher.com:'+sku] for sku, _ in DRAGON_SERIES_EDITIONS]
         i_spy_skus=('Z.1713.17054192843031235','Z.1713.17054205297741654',
@@ -84,7 +87,9 @@ class CatalogTest(unittest.TestCase):
                 self.assertEqual(row['source_currency'],product['source_currency'])
                 images=product.get('images')
                 stock=product.get('initial_stock',0)
-                if product == dragon_books[0]:
+                if product['name'] in weaning_images:
+                    images=list(dict.fromkeys([product['image_url'],*weaning_images[product['name']]]))
+                elif product == dragon_books[0]:
                     self.assertEqual(row['name'],'كيف تعلم تنينك')
                     self.assertEqual(row['active'],1)
                     images=list(dict.fromkeys(image for book in dragon_books for image in book['images']))

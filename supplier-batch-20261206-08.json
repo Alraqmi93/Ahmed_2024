@@ -1,0 +1,60 @@
+{
+  "version": "owner-supplier-batch-2026-12-06-08-v1",
+  "products": [
+    {
+      "source_url": "https://daralhayat-jo.com/product/%D9%82%D8%B5%D8%A9-%D9%81%D8%B7%D8%A7%D9%85-%D8%B3%D8%A7%D8%B1%D8%A9/",
+      "source_sku": "9789996689505",
+      "name": "فطام سارة",
+      "description": "قصة تهيئ الطفل بكل حب وحنان، للانتقال من مرحلة الرضاعة الطبيعية إلى مرحلة الفطام بطريقة لطيفة وسهلة بحيث يستطيع الطفل تقبلها.\nهذه القصة مخصصة للبنات وننصحكم بقصة فطام يوسف للأولاد.",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/88e7293d96a780932aab19c7.webp"
+      ],
+      "price": 0,
+      "source_price": "8.75",
+      "source_currency": "JOD",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "https://daralhayat-jo.com/product/%D9%82%D8%B5%D8%A9-%D9%81%D8%B7%D8%A7%D9%85-%D9%8A%D9%88%D8%B3%D9%81/",
+      "source_sku": "9789921001730",
+      "name": "فطام يوسف",
+      "description": "قصة تهيئ الطفل بكل حب وحنان، للانتقال من مرحلة الرضاعة الطبيعية إلى مرحلة الفطام بطريقة لطيفة وسهلة بحيث يستطيع الطفل تقبلها.\nهذه القصة مخصصة للأولاد وننصحكم بقصة فطام سارة للبنات.",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/a530e62dea2cd8f9093ce00d.webp"
+      ],
+      "price": 0,
+      "source_price": "8.75",
+      "source_currency": "JOD",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "https://ajyaal.net/product/%D9%85%D9%86-%D8%AA%D8%AD%D8%A8%D9%8A%D9%86-%D8%A3%D9%83%D8%AB%D8%B1/",
+      "source_sku": "9781952786983",
+      "name": "من تحبين أكثر؟",
+      "description": "قصة مصوّرة للأطفال. الرقم الدولي المعياري للكتاب (ISBN): 9781952786983.",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/22a7dc28b486f98c50230e06.webp",
+        "/catalog-images/5f5f3fe20289354e46aba3b5.webp",
+        "/catalog-images/c495db8d8c3a5c1e6d85f199.webp",
+        "/catalog-images/6be1d9719b15f2688624c141.webp"
+      ],
+      "price": 0,
+      "source_price": "2.50",
+      "source_currency": "KWD",
+      "initial_stock": 0,
+      "categories": [
+        "books"
+      ]
+    }
+  ],
+  "action_id": "owner-show-weaning-books-2026-12-06"
+}
