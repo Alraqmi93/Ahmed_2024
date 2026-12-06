@@ -46,6 +46,7 @@ def apply_supplier_catalog(connection,root):
     apply_supplier_file(connection,root,'supplier-batch-20261206-07.json')
     apply_supplier_file(connection,root,'supplier-batch-20261206-08.json')
     apply_supplier_file(connection,root,'supplier-batch-20261206-09.json')
+    apply_supplier_file(connection,root,'supplier-batch-20261206-10.json')
     apply_supplier_file(connection,root,'owner-what-color-mom.json')
     apply_supplier_file(connection,root,'owner-cushi-boxes.json')
     cushi_gallery=root/'owner-cushi-galleries.json'
