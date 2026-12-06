@@ -68,10 +68,12 @@ class CatalogTest(unittest.TestCase):
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261206-04.json').read_text(encoding='utf-8'))['products']
         by_sku={product['source_sku']:product for product in expected}
         dragon_books=[by_sku['daralmaarefpublisher.com:'+sku] for sku, _ in DRAGON_SERIES_EDITIONS]
+        i_spy_skus=('Z.1713.17054192843031235','Z.1713.17054205297741654',
+                     'Z.1713.17054244090357308','Z.1713.170541982225504')
         with self.server.db() as c:
             rows=c.execute("SELECT * FROM products WHERE source_url<>'' OR source_sku LIKE 'owner:%'").fetchall()
             self.assertEqual(len(rows),len(expected))
-            self.assertEqual(c.execute('SELECT count(*) FROM products WHERE active=1').fetchone()[0],len(expected)-8)
+            self.assertEqual(c.execute('SELECT count(*) FROM products WHERE active=1').fetchone()[0],len(expected)-11)
             for row in rows:
                 product=next(p for p in expected if p['source_url']==row['source_url'] and p['source_sku']==row['source_sku'])
                 self.assertEqual(row['price'],product['price'])
@@ -99,6 +101,16 @@ class CatalogTest(unittest.TestCase):
                                      [('RD156-B','المدينة',product['price'],0),
                                       ('RD156-A','المزرعة',farm['price'],0)])
                 elif product['source_sku']=='RD156-A':
+                    self.assertEqual((row['active'],row['stock']),(0,0))
+                elif product['source_sku']==i_spy_skus[0]:
+                    self.assertEqual((row['name'],row['active']),('أنا أبحث',1))
+                    images=[by_sku[sku]['image_url'] for sku in i_spy_skus]
+                    options=json.loads(row['options'])
+                    self.assertEqual([o['label'] for o in options],
+                                     ['في الغابة','صغار الحيوانات','في البحار','في المزرعة'])
+                    self.assertEqual([o['stock'] for o in options],[0]*4)
+                    self.assertEqual([o['price'] for o in options],[by_sku[sku]['price'] for sku in i_spy_skus])
+                elif product['source_sku'] in i_spy_skus:
                     self.assertEqual((row['active'],row['stock']),(0,0))
                 elif product['source_sku']=='RD29-D':
                     update=json.loads(Path(__file__).with_name('education-first-options.json').read_text(encoding='utf-8'))

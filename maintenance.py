@@ -130,6 +130,18 @@ def group_interactive_book(connection):
     )
 
 
+def group_i_spy_books(connection):
+    group_product_editions(
+        connection, 'owner-group-i-spy-books-2026-12-06', 'أنا أبحث',
+        [
+            ('Z.1713.17054192843031235', 'forest', 'في الغابة'),
+            ('Z.1713.17054205297741654', 'baby-animals', 'صغار الحيوانات'),
+            ('Z.1713.17054244090357308', 'seas', 'في البحار'),
+            ('Z.1713.170541982225504', 'farm', 'في المزرعة'),
+        ],
+    )
+
+
 def group_product_editions(connection, action_id, name, edition_specs, description=None):
     """Consolidate existing editions while retaining the original product records."""
     ensure_maintenance_table(connection)
