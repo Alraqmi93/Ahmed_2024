@@ -58,7 +58,10 @@ class CatalogTest(unittest.TestCase):
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261205-16.json').read_text(encoding='utf-8'))['products']
         expected += json.loads(Path(__file__).with_name('owner-books-20261205.json').read_text(encoding='utf-8'))['products']
         expected += json.loads(Path(__file__).with_name('owner-pet-stories.json').read_text(encoding='utf-8'))['products']
-        expected += json.loads(Path(__file__).with_name('owner-cushi-boxes.json').read_text(encoding='utf-8'))['products']
+        cushi_boxes=json.loads(Path(__file__).with_name('owner-cushi-boxes.json').read_text(encoding='utf-8'))['products']
+        cushi_galleries=json.loads(Path(__file__).with_name('owner-cushi-galleries.json').read_text(encoding='utf-8'))['products']
+        cushi_images={gallery['source_sku']:gallery['images'] for gallery in cushi_galleries}
+        expected += [{**box,'images':cushi_images[box['source_sku']]} for box in cushi_boxes]
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261206.json').read_text(encoding='utf-8'))['products']
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261206-02.json').read_text(encoding='utf-8'))['products']
         by_sku={product['source_sku']:product for product in expected}

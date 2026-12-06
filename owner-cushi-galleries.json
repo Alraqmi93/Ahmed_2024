@@ -1,0 +1,24 @@
+{
+  "version": "cushi-photos-2026-12-06-v1",
+  "products": [
+    {
+      "source_sku": "owner:cushi-i-am-a-big-girl",
+      "images": [
+        "/catalog-images/a7d8b5dba6cbdcfec0949ba3.webp",
+        "/catalog-images/615967837ef0eb5496be9f16.webp",
+        "/catalog-images/51e8eac399c8d32b2fb20aae.webp",
+        "/catalog-images/ab0d82cc26ae74b582d58c6a.webp"
+      ]
+    },
+    {
+      "source_sku": "owner:cushi-i-am-a-big-boy",
+      "images": [
+        "/catalog-images/b864ee418e1a3f118828b2e8.webp",
+        "/catalog-images/ca484eb5a7164809d3fcfca1.webp",
+        "/catalog-images/41145eb2abef9d32dfd8f517.webp",
+        "/catalog-images/08f81b6c621a1d2401c1f610.webp",
+        "/catalog-images/9892de1f46a067281a764737.webp"
+      ]
+    }
+  ]
+}

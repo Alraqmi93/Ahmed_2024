@@ -40,6 +40,9 @@ def apply_supplier_catalog(connection,root):
     apply_supplier_file(connection,root,'supplier-batch-20261206.json')
     apply_supplier_file(connection,root,'supplier-batch-20261206-02.json')
     apply_supplier_file(connection,root,'owner-cushi-boxes.json')
+    cushi_gallery=root/'owner-cushi-galleries.json'
+    if cushi_gallery.exists():
+        merge_uploaded_galleries(connection,root,json.loads(cushi_gallery.read_text(encoding='utf-8')))
     gallery=root/'gallery-updates-20261106.json'
     if gallery.exists():merge_uploaded_galleries(connection,root,json.loads(gallery.read_text(encoding='utf-8')))
 
