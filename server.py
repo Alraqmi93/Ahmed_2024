@@ -66,6 +66,10 @@ def db():
 def init():
     load_bundled_catalog = os.environ.get('LOAD_BUNDLED_CATALOG', '1') != '0'
     with closing(db()) as c, c:
+        # Set this once on the persistent database, before opening a transaction.
+        journal_mode = c.execute('PRAGMA journal_mode=WAL').fetchone()[0]
+        if journal_mode != 'wal':
+            raise RuntimeError(f'Could not enable SQLite WAL (journal mode: {journal_mode})')
         existing_store=bool(c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='products'").fetchone())
         if existing_store:existing_store=c.execute('SELECT count(*) FROM products').fetchone()[0]>0
         c.executescript('''
@@ -401,6 +405,7 @@ class Handler(BaseHTTPRequestHandler):
                     c.execute('UPDATE products SET price=?,options=? WHERE id=?',
                               (money(a['price']), json.dumps(options, ensure_ascii=False), pid))
                 elif path == '/api/admin/product':
+                    c.execute('BEGIN IMMEDIATE')
                     if a.get('id') and not c.execute('SELECT 1 FROM products WHERE id=? AND deleted=0',(int(a['id']),)).fetchone():
                         raise ValueError('Product was deleted / تم حذف المنتج')
                     stock=whole_quantity(a['stock'])

@@ -2,6 +2,8 @@
 from email.message import Message
 from http import HTTPStatus
 from io import BytesIO
+import logging
+import sqlite3
 import server
 from low_stock import start_alerts
 
@@ -44,7 +46,13 @@ def application(environ, start_response):
     request = Request(environ)
     method = environ.get('REQUEST_METHOD', 'GET')
     if method in ('GET', 'HEAD'):
-        request.do_GET()
+        try:
+            request.do_GET()
+        except sqlite3.OperationalError as error:
+            logging.getLogger('gunicorn.error').error(
+                'SQLite read failed for %s: %s', request.path.split('?', 1)[0], error
+            )
+            request.send(503, {'error': 'The database is temporarily unavailable. Try again.'})
     elif method == 'POST':
         request.do_POST()
     else:
