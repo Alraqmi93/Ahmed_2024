@@ -48,6 +48,7 @@ def apply_supplier_catalog(connection,root):
     apply_supplier_file(connection,root,'supplier-batch-20261206-09.json')
     apply_supplier_file(connection,root,'supplier-batch-20261206-10.json')
     apply_supplier_file(connection,root,'supplier-batch-20261206-11.json')
+    apply_supplier_file(connection,root,'supplier-batch-20261208.json')
     apply_supplier_file(connection,root,'owner-what-color-mom.json')
     apply_supplier_file(connection,root,'owner-cushi-boxes.json')
     cushi_gallery=root/'owner-cushi-galleries.json'
@@ -77,7 +78,7 @@ def apply_supplier_file(connection,root,filename,import_version=None):
             'https://sam-books.com/', 'https://qasaqis.store/', 'https://royabooks.com/',
             'https://fjr-book.com/', 'https://brainy-bookstore.com/', 'https://norelelm.com/',
             'https://withmetoys.com/', 'https://daralhuda.net/', 'https://alburagh.com/', 'https://darafkar.com/',
-            'https://daralhayat-jo.com/', 'https://ajyaal.net/', 'https://booksgardenstore.com/', 'https://maktabetalarab.com/',
+            'https://criandos.cl/', 'https://daralhayat-jo.com/', 'https://ajyaal.net/', 'https://booksgardenstore.com/', 'https://maktabetalarab.com/',
             'https://hekaya.eu/', 'https://sherinebooks.com/', 'https://www.mazribookstore.com/',
         )):raise ValueError('Unexpected supplier source')
         if not isinstance(product['price'],int) or product['price']<0:raise ValueError('Invalid converted price')
@@ -99,8 +100,8 @@ def apply_supplier_file(connection,root,filename,import_version=None):
              name_en,description_en,image_url,images,cost_known,source_url,source_price,source_currency,source_sku,options)
             VALUES(?,?,'unspecified',?,?,0,?,'📚',?,1,?,?,?,?,0,?,?,?,?,?)''',
             (product['name'],stored_categories(product.get('categories',['books']),product['language']),product['language'],product['price'],initial_stock,product['description'],
-             product['name'] if product['language']=='English' else '',
-             product['description'] if product['language']=='English' else '',
+             product.get('name_en',product['name'] if product['language']=='English' else ''),
+             product.get('description_en',product['description'] if product['language']=='English' else ''),
              images[0] if images else '',json.dumps(images),product['source_url'],
              product['source_price'],product['source_currency'],product['source_sku'],json.dumps(options,ensure_ascii=False)))
     connection.execute('INSERT INTO catalog_imports(version) VALUES(?)',(manifest['version'],))

@@ -1,0 +1,29 @@
+{
+  "version": "owner-supplier-batch-2026-12-08-v1",
+  "products": [
+    {
+      "source_url": "https://criandos.cl/en/libro-de-estimulacion-tela",
+      "source_sku": "",
+      "name": "كتاب قماشي حسي للمواليد",
+      "name_en": "Sensory Fabric Book for Babies",
+      "description": "كتاب قماشي ناعم للمواليد، برسوم حيوانات وذيول قماشية يستكشفها الطفل باللمس. تتضمن بعض التصاميم رسوماً عالية التباين بالأبيض والأسود.",
+      "description_en": "A soft fabric book for newborns with animal illustrations and fabric tails to explore by touch. Some designs feature high-contrast black-and-white illustrations.",
+      "language": "English",
+      "images": [
+        "/catalog-images/8deb0b1b6c1c7b9166d64387.webp",
+        "/catalog-images/4bac78fe820facfa7e2d8733.webp",
+        "/catalog-images/3edad256a911fbc4f8ab48e4.webp",
+        "/catalog-images/044edfe497deb1a031bce7b1.webp",
+        "/catalog-images/0cb3239d6e4fb9662385eb7f.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "8990.0",
+      "source_currency": "CLP",
+      "categories": [
+        "books",
+        "fabric-books"
+      ]
+    }
+  ]
+}

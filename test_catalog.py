@@ -76,6 +76,7 @@ class CatalogTest(unittest.TestCase):
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261206-09.json').read_text(encoding='utf-8'))['products']
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261206-10.json').read_text(encoding='utf-8'))['products']
         expected += json.loads(Path(__file__).with_name('supplier-batch-20261206-11.json').read_text(encoding='utf-8'))['products']
+        expected += json.loads(Path(__file__).with_name('supplier-batch-20261208.json').read_text(encoding='utf-8'))['products']
         by_sku={product['source_sku']:product for product in expected}
         dragon_books=[by_sku['daralmaarefpublisher.com:'+sku] for sku, _ in DRAGON_SERIES_EDITIONS]
         i_spy_skus=('Z.1713.17054192843031235','Z.1713.17054205297741654',
