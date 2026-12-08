@@ -370,6 +370,25 @@ class Handler(BaseHTTPRequestHandler):
                         c.execute('INSERT INTO adjustments(kind,category,amount,incurred_on,note,order_id) VALUES(?,?,?,?,?,?)',values)
                 elif path == '/api/admin/void-adjustment':
                     c.execute('UPDATE adjustments SET voided=1 WHERE id=?',(int(a['id']),))
+                elif path == '/api/admin/product-prices':
+                    pid = int(a['id'])
+                    overrides = a['options']
+                    if not isinstance(overrides, dict):
+                        raise ValueError('Invalid option prices / أسعار الخيارات غير صالحة')
+                    c.execute('BEGIN IMMEDIATE')
+                    product = c.execute('SELECT * FROM products WHERE id=? AND deleted=0', (pid,)).fetchone()
+                    if product is None:
+                        raise ValueError('Product was deleted / تم حذف المنتج')
+                    options = read_options(product)
+                    active_ids = {option['id'] for option in options if option.get('active', True)}
+                    if overrides.keys() != active_ids:
+                        raise ValueError('Product options changed. Refresh and try again / تغيرت خيارات المنتج. حدّث الصفحة وحاول مجدداً')
+                    for option in options:
+                        if option['id'] in overrides:
+                            value = overrides[option['id']]
+                            option['price'] = None if value == '' else money(value)
+                    c.execute('UPDATE products SET price=?,options=? WHERE id=?',
+                              (money(a['price']), json.dumps(options, ensure_ascii=False), pid))
                 elif path == '/api/admin/product':
                     if a.get('id') and not c.execute('SELECT 1 FROM products WHERE id=? AND deleted=0',(int(a['id']),)).fetchone():
                         raise ValueError('Product was deleted / تم حذف المنتج')
