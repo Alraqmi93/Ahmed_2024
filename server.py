@@ -1,5 +1,7 @@
 """Little Marvels: dependency-free storefront and inventory service."""
 import os, json, sqlite3, secrets, hmac, time, re, threading
+import logging
+from contextlib import closing
 from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from http.cookies import SimpleCookie
@@ -63,7 +65,7 @@ def db():
 
 def init():
     load_bundled_catalog = os.environ.get('LOAD_BUNDLED_CATALOG', '1') != '0'
-    with db() as c:
+    with closing(db()) as c, c:
         existing_store=bool(c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='products'").fetchone())
         if existing_store:existing_store=c.execute('SELECT count(*) FROM products').fetchone()[0]>0
         c.executescript('''
@@ -176,9 +178,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split('?')[0]
         if path == '/api/settings':
-            with db() as c: return self.send(200,dict(c.execute('SELECT key,value FROM settings').fetchall()))
+            with closing(db()) as c, c: return self.send(200,dict(c.execute('SELECT key,value FROM settings').fetchall()))
         if path == '/api/products':
-            with db() as c:
+            with closing(db()) as c, c:
                 rows = [product_json(r) for r in c.execute('SELECT * FROM products WHERE active=1 AND deleted=0')]
             for r in rows:
                 r.pop('cost')
@@ -191,23 +193,23 @@ class Handler(BaseHTTPRequestHandler):
                 from product_sales import product_sales
                 query=parse_qs(urlsplit(self.path).query)
                 try:
-                    with db() as c:return self.send(200,product_sales(c,query.get('product_id',[''])[0],query.get('period',['all'])[0],query.get('date',[None])[0],query.get('start',[None])[0],query.get('end',[None])[0]))
+                    with closing(db()) as c, c:return self.send(200,product_sales(c,query.get('product_id',[''])[0],query.get('period',['all'])[0],query.get('date',[None])[0],query.get('start',[None])[0],query.get('end',[None])[0]))
                 except (ValueError,OverflowError):return self.send(400,{'error':'Choose a valid product and date range / اختر منتجاً وفترة زمنية صحيحة'})
             if path == '/api/admin/insights':
                 from sales_insights import insights
                 query=parse_qs(urlsplit(self.path).query)
                 try:
-                    with db() as c:return self.send(200,insights(c,query.get('period',['all'])[0],query.get('date',[None])[0],query.get('year',['all'])[0]))
+                    with closing(db()) as c, c:return self.send(200,insights(c,query.get('period',['all'])[0],query.get('date',[None])[0],query.get('year',['all'])[0]))
                 except (ValueError,OverflowError):return self.send(400,{'error':'Choose a valid period/year'})
             if path == '/api/admin/stats':
                 from shop_stats import summary
                 query=parse_qs(urlsplit(self.path).query)
                 try:
-                    with db() as c:
+                    with closing(db()) as c, c:
                         return self.send(200,summary(c,query.get('period',['all'])[0],query.get('date',[None])[0]))
                 except (ValueError,OverflowError):
                     return self.send(400,{'error':'Choose a valid period and date / اختر فترة وتاريخاً صحيحين'})
-            with db() as c:
+            with closing(db()) as c, c:
                 data = {k:[dict(r) for r in c.execute('SELECT * FROM '+ k + ' ORDER BY id DESC')] for k in ['products','orders','purchases','adjustments']}
                 from low_stock import email_config, low_stock, IMPORTANT_ORDERS, ORDER_DAYS, THRESHOLD
                 data['low_stock'] = {
@@ -283,7 +285,7 @@ class Handler(BaseHTTPRequestHandler):
                 if 'session' in cookie: SESSIONS.pop(cookie['session'].value,None)
                 return self.send(200,{})
             if path not in ('/api/orders','/api/orders/whatsapp','/api/promos/quote') and not self.admin(): return self.send(401,{'error':'يرجى تسجيل الدخول'})
-            with db() as c:
+            with closing(db()) as c, c:
                 if path == '/api/orders/whatsapp':
                     token=str(a.get('token',''))
                     if not token: return self.send(403,{'error':'Invalid order token'})
@@ -490,9 +492,15 @@ class Handler(BaseHTTPRequestHandler):
                         c.execute('UPDATE orders SET completed_at=COALESCE(completed_at,CURRENT_TIMESTAMP) WHERE id=?',(oid,))
                 else: return self.send(404,{'error':'Not found'})
             return self.send(200,{'ok':True})
-        except sqlite3.OperationalError:
-            self.log_error('Database operation failed while handling %s', self.path)
-            return self.send(503, {'error':'The database is temporarily unavailable. Try again / قاعدة البيانات غير متاحة مؤقتاً. حاول مجدداً'})
+        except sqlite3.OperationalError as error:
+            code = getattr(error, 'sqlite_errorname', 'SQLITE_ERROR')
+            logging.getLogger('gunicorn.error').error(
+                'SQLite write failed for %s: %s (%s)', self.path.split('?', 1)[0], code, error
+            )
+            message = 'The database could not save the change / تعذّر حفظ التغيير في قاعدة البيانات'
+            if self.path.startswith('/api/admin/'):
+                message += f' ({code})'
+            return self.send(503, {'error':message})
         except (ValueError,KeyError,TypeError,sqlite3.IntegrityError) as e:
             return self.send(400,{'error':str(e) or 'بيانات غير صالحة'})
 
