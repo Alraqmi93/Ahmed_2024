@@ -98,7 +98,7 @@ def init():
                 c.execute('ALTER TABLE '+table+' ADD COLUMN '+name+' '+definition)
         if 'status' not in [r[1] for r in c.execute('PRAGMA table_info(purchases)')]:
             c.execute("ALTER TABLE purchases ADD COLUMN status TEXT NOT NULL DEFAULT 'received'")
-        for name,definition in [('whatsapp_opened_at','TEXT'),('payment_token',"TEXT NOT NULL DEFAULT ''"),('delivery_method',"TEXT NOT NULL DEFAULT ''"),('completed_at','TEXT')]:
+        for name,definition in [('whatsapp_opened_at','TEXT'),('payment_token',"TEXT NOT NULL DEFAULT ''"),('delivery_method',"TEXT NOT NULL DEFAULT ''"),('completed_at','TEXT'),('edit_version','INTEGER NOT NULL DEFAULT 0')]:
             if name not in [r[1] for r in c.execute('PRAGMA table_info(orders)')]:
                 c.execute('ALTER TABLE orders ADD COLUMN '+name+' '+definition)
         if 'received_at' not in [r[1] for r in c.execute('PRAGMA table_info(purchases)')]:
@@ -484,6 +484,9 @@ class Handler(BaseHTTPRequestHandler):
                     adjust_stock(c,p['id'],option['id'] if option else None,q)
                     c.execute('UPDATE products SET cost=?,cost_known=? WHERE id=?',(avg,int(p['cost_known'] or p['stock']==0),p['id']))
                     c.execute("UPDATE purchases SET status='received',received_at=CURRENT_TIMESTAMP,option_id=?,option_label=? WHERE id=?",(option['id'] if option else None,option['label'] if option else '',purchase['id']))
+                elif path == '/api/admin/order-edit':
+                    from order_edit import edit_order
+                    edit_order(c,a,whole_quantity)
                 elif path == '/api/admin/status':
                     status=a['status']; oid=int(a['id'])
                     if status not in ['new','confirmed','paid','completed','cancelled']: raise ValueError('حالة غير صالحة')
@@ -495,7 +498,7 @@ class Handler(BaseHTTPRequestHandler):
                     if old['status']=='cancelled' and status!='cancelled': raise ValueError('أنشئ طلباً جديداً بعد الإلغاء')
                     if status=='cancelled' and old['status']!='cancelled':
                         for line in c.execute('SELECT * FROM lines WHERE order_id=?',(oid,)).fetchall():adjust_stock(c,line['product_id'],line['option_id'],line['quantity'],restock=True)
-                    c.execute('UPDATE orders SET status=? WHERE id=?',(status,oid))
+                    c.execute('UPDATE orders SET status=?,edit_version=edit_version+1 WHERE id=?',(status,oid))
                     if status=='completed' and old['status']!='completed':
                         c.execute('UPDATE orders SET completed_at=COALESCE(completed_at,CURRENT_TIMESTAMP) WHERE id=?',(oid,))
                 else: return self.send(404,{'error':'Not found'})

@@ -1,0 +1,80 @@
+"""Atomic amendments of saved customer orders and their stock reservations."""
+from product_options import adjust_stock, selected_option, stock_components
+from promo_codes import allocate_discount, discount_for
+
+
+def edit_order(c, data, quantity):
+    c.execute('BEGIN IMMEDIATE')
+    order_id = int(data['id'])
+    order = c.execute('SELECT * FROM orders WHERE id=?', (order_id,)).fetchone()
+    if order is None or order['status'] == 'cancelled':
+        raise ValueError('لا يمكن تعديل هذا الطلب / This order cannot be edited')
+    if (order['edit_version'], order['status']) != (data['version'], data['status']):
+        raise ValueError('تغيّر الطلب. حدّث الصفحة وحاول مجدداً / Order changed. Refresh and try again')
+    contact = [str(data[key]).strip() for key in ('customer', 'phone', 'address')]
+    delivery = data['delivery_method']
+    if any(not value or len(value) > 1000 for value in contact) or delivery not in ('home', 'office', ''):
+        raise ValueError('أكمل بيانات العميل والتوصيل / Complete the customer and delivery details')
+    items = data['items']
+    if not isinstance(items, list) or not 1 <= len(items) <= 100:
+        raise ValueError('أبقِ صنفاً واحداً على الأقل أو ألغِ الطلب بالكامل / Keep at least one item or cancel the whole order')
+
+    old = {(line['product_id'], line['option_id'] or ''): dict(line)
+           for line in c.execute('SELECT * FROM lines WHERE order_id=? ORDER BY rowid', (order_id,))}
+    requested = {}
+    for item in items:
+        key = int(item['id']), str(item.get('option_id') or '')
+        if key in requested:
+            raise ValueError('أدخل كل صنف مرة واحدة / Enter each item once')
+        requested[key] = quantity(item['quantity'], 1, 100)
+    c.execute('UPDATE orders SET customer=?,phone=?,address=?,delivery_method=?,edit_version=edit_version+1 WHERE id=?',
+              (*contact, delivery, order_id))
+    if requested == {key: line['quantity'] for key, line in old.items()}:
+        return
+
+    # Return reductions first so bundle components can be reserved by additions.
+    for (pid, option_id), line in old.items():
+        reduction = line['quantity'] - requested.get((pid, option_id), 0)
+        if reduction > 0:
+            adjust_stock(c, pid, option_id or None, reduction, restock=True)
+
+    lines = []
+    cost_known = True
+    for (pid, option_id), qty in requested.items():
+        previous = old.get((pid, option_id))
+        increase = qty - (previous['quantity'] if previous else 0)
+        if increase > 0:
+            product = c.execute('SELECT * FROM products WHERE id=? AND active=1 AND deleted=0', (pid,)).fetchone()
+            if product is None:
+                raise ValueError('الصنف غير متاح للإضافة / Item is unavailable to add')
+            option = selected_option(product, option_id)
+            adjust_stock(c, pid, option_id or None, -increase)
+        if previous:
+            line = {**previous, 'quantity': qty}
+            cost_known = cost_known and bool(order['cost_known'])
+        else:
+            override = option['price'] if option else None
+            line = dict(product_id=pid, option_id=option_id or None,
+                        option_label=option['label'] if option else '', name=product['name'],
+                        quantity=qty, price=product['price'] if override is None else override,
+                        cost=product['cost']*len(stock_components(option)))
+            cost_known = cost_known and bool(product['cost_known'])
+        lines.append(line)
+
+    amounts = [line['price']*line['quantity'] for line in lines]
+    subtotal = sum(amounts)
+    try:
+        promo, discount = discount_for(c, order['promo_code'], subtotal)
+    except ValueError:
+        promo, discount = '', 0
+    status = 'confirmed' if order['status'] in ('paid', 'completed') else order['status']
+    c.execute('''UPDATE orders SET subtotal=?,discount=?,total=?,cost=?,cost_known=?,promo_code=?,
+                 status=?,completed_at=NULL WHERE id=?''',
+              (subtotal, discount, subtotal-discount, sum(line['cost']*line['quantity'] for line in lines),
+               int(cost_known), promo, status, order_id))
+    c.execute('DELETE FROM lines WHERE order_id=?', (order_id,))
+    fields = ('product_id','name','quantity','price','cost','option_id','option_label')
+    c.executemany('''INSERT INTO lines(order_id,product_id,name,quantity,price,cost,option_id,option_label,discount)
+                     VALUES(?,?,?,?,?,?,?,?,?)''',
+                  [(order_id, *(line[key] for key in fields), discount)
+                   for line,discount in zip(lines,allocate_discount(amounts,discount))])

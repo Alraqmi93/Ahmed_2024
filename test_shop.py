@@ -154,4 +154,33 @@ class ShopTest(unittest.TestCase):
         self.call('/api/logout',{})
         with self.assertRaises(urllib.error.HTTPError):self.call('/api/admin')
 
+
+    def test_order_edit_rebalances_stock_and_checks_stale_requests(self):
+        self.call('/api/login', {'password':self.password})
+        self.call('/api/admin/settings', {'transfer_phone':'90000000'})
+        products=self.call('/api/products')
+        first,second=products[:2]
+        customer=dict(customer='Order editor', phone='90000001', address='Muscat', delivery_method='home')
+        created=self.call('/api/orders', {**customer,'items':[{'id':first['id'],'quantity':2}]})
+        order_id=created['id']
+        self.call('/api/admin/status', {'id':order_id,'status':'paid'})
+        order=next(o for o in self.call('/api/admin')['orders'] if o['id']==order_id)
+        amendment={**customer,'id':order_id,'version':order['edit_version'],'status':'paid','address':'New address',
+                   'items':[{'id':first['id'],'quantity':1},{'id':second['id'],'quantity':2}]}
+        def stock():
+            return {p['id']:p['stock'] for p in self.call('/api/products')}
+        before=stock()
+        with self.assertRaises(urllib.error.HTTPError):
+            self.call('/api/admin/order-edit',{**amendment,'items':[{'id':second['id'],'quantity':100}]})
+        self.assertEqual(stock(),before)
+        self.call('/api/admin/order-edit',amendment)
+        updated=next(o for o in self.call('/api/admin')['orders'] if o['id']==order_id)
+        self.assertEqual((updated['status'],updated['address'],updated['total']),
+                         ('confirmed','New address',first['price']+2*second['price']))
+        self.assertEqual((stock()[first['id']],stock()[second['id']]),(first['stock']-1,second['stock']-2))
+        with self.assertRaises(urllib.error.HTTPError):
+            self.call('/api/admin/order-edit',amendment)
+        self.call('/api/admin/status', {'id':order_id,'status':'cancelled'})
+        self.assertEqual((stock()[first['id']],stock()[second['id']]),(first['stock'],second['stock']))
+
 if __name__=='__main__':unittest.main()
