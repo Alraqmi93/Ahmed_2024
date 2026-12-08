@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from catalog_import import apply_catalog
-from maintenance import DRAGON_SERIES_EDITIONS
+from maintenance import DRAGON_SERIES_EDITIONS, MOM_HUG_EDITIONS
 
 
 class CatalogTest(unittest.TestCase):
@@ -83,7 +83,7 @@ class CatalogTest(unittest.TestCase):
         with self.server.db() as c:
             rows=c.execute("SELECT * FROM products WHERE source_url<>'' OR source_sku LIKE 'owner:%'").fetchall()
             self.assertEqual(len(rows),len(expected))
-            self.assertEqual(c.execute('SELECT count(*) FROM products WHERE active=1').fetchone()[0],len(expected)-18)
+            self.assertEqual(c.execute('SELECT count(*) FROM products WHERE active=1').fetchone()[0],len(expected)-21)
             for row in rows:
                 product=next(p for p in expected if p['source_url']==row['source_url'] and p['source_sku']==row['source_sku'])
                 self.assertEqual(row['price'],3700 if product['source_sku']=='6460' else product['price'])
@@ -102,6 +102,19 @@ class CatalogTest(unittest.TestCase):
                     self.assertEqual([o['price'] for o in options],[book['price'] for book in dragon_books])
                     stock=sum(o['stock'] for o in options)
                 elif product in dragon_books:
+                    self.assertEqual(row['active'],0)
+                    stock=0
+                elif product['source_sku']==MOM_HUG_EDITIONS[0][0]:
+                    self.assertEqual((row['name'],row['active']),('حضن ماما',1))
+                    editions=[by_sku[sku] for sku,_,_ in MOM_HUG_EDITIONS]
+                    images=list(dict.fromkeys(image for edition in editions
+                        for image in [edition.get('image_url'),*edition.get('images',[])] if image))
+                    options=json.loads(row['options'])
+                    self.assertEqual([(o['id'],o['label'],o['price'],o['stock']) for o in options],
+                                     [(oid,label,edition['price'],edition.get('initial_stock',0))
+                                      for (_,oid,label),edition in zip(MOM_HUG_EDITIONS,editions)])
+                    stock=sum(o['stock'] for o in options)
+                elif product['source_sku'] in {sku for sku,_,_ in MOM_HUG_EDITIONS[1:]}:
                     self.assertEqual(row['active'],0)
                     stock=0
                 elif product['source_sku']=='RD156-B':

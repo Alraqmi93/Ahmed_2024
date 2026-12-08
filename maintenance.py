@@ -180,6 +180,21 @@ def group_touch_books(connection):
     )
 
 
+MOM_HUG_EDITIONS = (
+    ('darasfarstore.com:A1', 'panda', 'الباندا الصغير'),
+    ('Z.1713.1617607183357206', 'rabbit', 'الأرنب'),
+    ('Z.1713.16175663898166926', 'cat', 'القطة'),
+    ('darasfarstore.com:A3', 'kitten', 'القطة الصغيرة'),
+)
+
+
+def group_mom_hug_books(connection):
+    group_product_editions(
+        connection, 'owner-group-mom-hug-2026-12-08', 'حضن ماما', MOM_HUG_EDITIONS,
+        description='سلسلة «حضن ماما» للأطفال. اختر الباندا الصغير أو الأرنب أو القطة أو القطة الصغيرة.',
+    )
+
+
 def group_little_explorer(connection):
     action = 'owner-group-little-explorer-2026-12-06'
     ensure_maintenance_table(connection)
