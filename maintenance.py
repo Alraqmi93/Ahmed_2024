@@ -195,6 +195,19 @@ def group_mom_hug_books(connection):
     )
 
 
+FIRST_WORDS_EDITIONS = (
+    ('Z.1713.16663554102472737', 'farm', 'المزرعة'),
+    ('Z.1713.16663553494728382', 'body', 'جسمي'),
+)
+
+
+def group_first_words_books(connection):
+    group_product_editions(
+        connection, 'owner-group-first-100-words-2026-12-08', 'أول 100 كلمة',
+        FIRST_WORDS_EDITIONS, description='كتابان مصوّران لتعلّم الكلمات الأولى. اختر المزرعة أو جسمي.',
+    )
+
+
 def group_little_explorer(connection):
     action = 'owner-group-little-explorer-2026-12-06'
     ensure_maintenance_table(connection)
