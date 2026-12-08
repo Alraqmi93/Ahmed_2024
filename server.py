@@ -66,10 +66,10 @@ def db():
 def init():
     load_bundled_catalog = os.environ.get('LOAD_BUNDLED_CATALOG', '1') != '0'
     with closing(db()) as c, c:
-        # Set this once on the persistent database, before opening a transaction.
-        journal_mode = c.execute('PRAGMA journal_mode=WAL').fetchone()[0]
-        if journal_mode != 'wal':
-            raise RuntimeError(f'Could not enable SQLite WAL (journal mode: {journal_mode})')
+        # Restore rollback journaling before starting the app's transactions.
+        journal_mode = c.execute('PRAGMA journal_mode=DELETE').fetchone()[0]
+        if journal_mode != 'delete':
+            raise RuntimeError(f'Could not restore SQLite rollback journaling (journal mode: {journal_mode})')
         existing_store=bool(c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='products'").fetchone())
         if existing_store:existing_store=c.execute('SELECT count(*) FROM products').fetchone()[0]>0
         c.executescript('''
