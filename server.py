@@ -135,10 +135,19 @@ def init():
             group_little_explorer(c)
         clear_owner_test_orders_and_promos(c)
 
+PRICE_CHARACTERS = str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٫,', '01234567890123456789..')
+
+
 def money(value):
-    n = round(float(value)*1000)
-    if n < 0 or n > 100000000: raise ValueError('قيمة غير صالحة')
-    return n
+    error = 'Enter a valid amount in OMR / أدخل مبلغاً صالحاً بالريال العُماني'
+    try:
+        number = Decimal(str(value).strip().translate(PRICE_CHARACTERS))
+        if not number.is_finite() or not 0 <= number <= 100000:
+            raise ValueError(error)
+        return round(number * 1000)
+    except InvalidOperation:
+        raise ValueError(error) from None
+
 
 def whole_quantity(value, minimum=0, maximum=100000):
     try:
@@ -386,7 +395,7 @@ class Handler(BaseHTTPRequestHandler):
                     for option in options:
                         if option['id'] in overrides:
                             value = overrides[option['id']]
-                            option['price'] = None if value == '' else money(value)
+                            option['price'] = None if isinstance(value, str) and not value.strip() else money(value)
                     c.execute('UPDATE products SET price=?,options=? WHERE id=?',
                               (money(a['price']), json.dumps(options, ensure_ascii=False), pid))
                 elif path == '/api/admin/product':
@@ -481,6 +490,9 @@ class Handler(BaseHTTPRequestHandler):
                         c.execute('UPDATE orders SET completed_at=COALESCE(completed_at,CURRENT_TIMESTAMP) WHERE id=?',(oid,))
                 else: return self.send(404,{'error':'Not found'})
             return self.send(200,{'ok':True})
+        except sqlite3.OperationalError:
+            self.log_error('Database operation failed while handling %s', self.path)
+            return self.send(503, {'error':'The database is temporarily unavailable. Try again / قاعدة البيانات غير متاحة مؤقتاً. حاول مجدداً'})
         except (ValueError,KeyError,TypeError,sqlite3.IntegrityError) as e:
             return self.send(400,{'error':str(e) or 'بيانات غير صالحة'})
 

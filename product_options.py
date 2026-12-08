@@ -41,7 +41,8 @@ def save_options(connection,pid,items,quantity,money):
         oid=str(item.get('id') or uuid.uuid4().hex)
         if oid in ids or (item.get('id') and oid not in previous):raise ValueError('Invalid option ID')
         ids.add(oid)
-        price=None if item.get('price') in ('',None) else money(item['price'])
+        value = item.get('price')
+        price = None if value is None or (isinstance(value, str) and not value.strip()) else money(value)
         option = {'id': oid, 'label': label, 'stock': quantity(item.get('stock', 0)), 'price': price, 'active': True}
         if previous.get(oid, {}).get('components'):
             option['components'] = previous[oid]['components']
