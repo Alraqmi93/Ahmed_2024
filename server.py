@@ -319,11 +319,11 @@ class Handler(BaseHTTPRequestHandler):
                     if not any(payment.get(k) for k in ('transfer_phone', 'bank_account', 'bank_iban')):
                         raise ValueError('Bank transfer is not configured yet / التحويل البنكي غير مفعّل بعد')
                     if path=='/api/promos/quote':a={**a,'customer':'quote','phone':'quote','address':'quote','delivery_method':'home'}
-                    customer=str(a['customer']).strip(); phone=str(a['phone']).strip(); address=str(a['address']).strip()
+                    customer=str(a['customer']).strip(); phone=str(a['phone']).strip(); address=str(a.get('address') or '').strip()
                     delivery=str(a.get('delivery_method',''))
                     if delivery not in ('home','office'):
                         raise ValueError('Choose home delivery or delivery-office pickup / اختر التوصيل للمنزل أو الاستلام من مكتب التوصيل')
-                    if not customer or not phone or not address or max(map(len,[customer,phone,address]))>1000: raise ValueError('أكمل بيانات التواصل والتوصيل')
+                    if not customer or not phone or (delivery=='home' and not address) or max(map(len,[customer,phone,address]))>1000: raise ValueError('أكمل بيانات التواصل والتوصيل')
                     wilayat=a.get('wilayat','')
                     fee=delivery_fee(wilayat,delivery) if path=='/api/orders' else None
                     items=a['items']

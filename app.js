@@ -198,7 +198,7 @@ function whatsappOrderMessage(order,paymentSettings){
   '*'+t('التوصيل عبر جيناكم','Delivery through Geenakum · جيناكم')+'*',
   order.delivery_method==='office'?t('أرغب بالاستلام من مكتب التوصيل.','I would like delivery-office pickup.'):order.delivery_method==='home'?t('أرغب بالتوصيل إلى المنزل.','I would like home delivery.'):t('لم تُحدد طريقة التوصيل بعد.','Delivery preference not specified.'),
   ...(order.wilayat?[t('الولاية','Wilayat')+': '+wilayatName(order.wilayat)]:[]),
-  t('العنوان / المكتب المفضل','Address / preferred office')+': '+(order.address||'—')];
+  ...(order.address?[t('العنوان / المكتب المفضل','Address / preferred office')+': '+order.address]:[])];
  const payment=[];
  if(paymentSettings.transfer_phone)payment.push(t('التحويل برقم الهاتف — الخيار الأول','Transfer by phone number — first option')+': '+ltr(paymentSettings.transfer_phone));
  for(const [key,label] of [['bank_name',t('البنك','Bank')],['bank_holder',t('المستفيد','Account holder')],['bank_account',t('رقم الحساب','Account number')],['bank_iban',ltr('IBAN')],['bank_swift',ltr('SWIFT')]]){
@@ -242,7 +242,9 @@ function checkout(){
  const deliveryMethod=form.elements.delivery_method;
  const updateDelivery=()=>{
   const label=$('#delivery-address-label');
-  label.textContent=deliveryMethod.value==='office'?t('مكتب جيناكم المفضل للاستلام','Preferred Geenakum pickup office'):t('العنوان (المنطقة ورقم المنزل)','Address (area and house number)');
+  const officePickup=deliveryMethod.value==='office';
+  label.textContent=officePickup?t('مكتب جيناكم المفضل للاستلام (اختياري)','Preferred Geenakum pickup office (optional)'):t('العنوان (المنطقة ورقم المنزل)','Address (area and house number)');
+  form.elements.address.required=!officePickup;
   showQuote(quote);
  };
  deliveryMethod.onchange=updateDelivery;
@@ -501,7 +503,7 @@ function orderEditForm(order){
    </div>
    <label>${t('الولاية','Wilayat')}<select name="wilayat" ${order.wilayat?'required':''}><option value="">${t('غير محددة','Not specified')}</option>${wilayatOptions(order.wilayat)}</select></label>
    <label>${t('طريقة التوصيل','Delivery method')}<select name="delivery_method"></select></label>
-   <label>${t('العنوان','Address')}<textarea name="address" required maxlength="1000">${esc(order.address)}</textarea></label>
+   <label><span id="order-edit-address-label"></span><textarea name="address" maxlength="1000">${esc(order.address)}</textarea></label>
    <div id="order-edit-lines"></div>
    <div class="form-grid">
     <label>${t('إضافة صنف','Add item')}<select id="order-edit-product">
@@ -518,8 +520,19 @@ function orderEditForm(order){
   </form>`);
  const form=$('#order-edit-form'), productInput=$('#order-edit-product'), optionInput=$('#order-edit-option');
  const addButton=$('#order-edit-add'), errorBox=$('#order-edit-error');
+ const editDeliveryMethod=form.elements.delivery_method;
+ const updateEditAddress=()=>{
+  const officePickup=editDeliveryMethod.value==='office';
+  form.elements.address.required=!officePickup;
+  $('#order-edit-address-label').textContent=officePickup?t('مكتب الاستلام المفضل (اختياري)','Preferred pickup office (optional)'):t('العنوان','Address');
+ };
+ editDeliveryMethod.onchange=updateEditAddress;
+ form.elements.wilayat.onchange=()=>{
+  setDeliveryOptions(form,editDeliveryMethod.value,!order.wilayat);
+  updateEditAddress();
+ };
  setDeliveryOptions(form,order.delivery_method,!order.wilayat);
- form.elements.wilayat.onchange=()=>setDeliveryOptions(form,form.elements.delivery_method.value,!order.wilayat);
+ updateEditAddress();
  function drawLines(){
   $('#order-edit-lines').innerHTML=items.map((item,index)=>`<div class="option-edit-row">
    <div>${esc(item.name)}${item.option_label?`<small> · ${esc(item.option_label)}</small>`:''}<small> · ${price(item.price)}</small></div>

@@ -13,9 +13,12 @@ def edit_order(c, data, quantity):
         raise ValueError('لا يمكن تعديل هذا الطلب / This order cannot be edited')
     if (order['edit_version'], order['status']) != (data['version'], data['status']):
         raise ValueError('تغيّر الطلب. حدّث الصفحة وحاول مجدداً / Order changed. Refresh and try again')
-    contact = [str(data[key]).strip() for key in ('customer', 'phone', 'address')]
+    customer, phone = (str(data[key]).strip() for key in ('customer', 'phone'))
+    address = str(data.get('address') or '').strip()
+    contact = (customer, phone, address)
     delivery = data['delivery_method']
-    if any(not value or len(value) > 1000 for value in contact) or delivery not in ('home', 'office', ''):
+    if (not customer or not phone or (delivery != 'office' and not address)
+            or max(map(len, contact)) > 1000 or delivery not in ('home', 'office', '')):
         raise ValueError('أكمل بيانات العميل والتوصيل / Complete the customer and delivery details')
     wilayat = data.get('wilayat', order['wilayat'])
     if wilayat or order['wilayat']:

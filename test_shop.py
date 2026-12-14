@@ -48,7 +48,19 @@ class ShopTest(unittest.TestCase):
                                  (wilayat,fee,order['total']+fee))
                 saved=next(row for row in self.call('/api/admin')['orders'] if row['id']==order['id'])
                 self.assertEqual((saved['wilayat'],saved['delivery_fee']),(wilayat,fee))
+                if method=='office':
+                    self.call('/api/admin/order-edit',{**base,'id':order['id'],'wilayat':wilayat,
+                        'delivery_method':'office','address':'','version':saved['edit_version'],'status':saved['status']})
+                    updated=next(row for row in self.call('/api/admin')['orders'] if row['id']==order['id'])
+                    self.assertEqual(updated['address'],'')
                 self.call('/api/admin/status',{'id':order['id'],'status':'cancelled'})
+        with self.assertRaises(urllib.error.HTTPError) as failure:
+            self.call('/api/orders',{**base,'wilayat':'مسقط','delivery_method':'home','address':''})
+        self.assertEqual(failure.exception.code,400)
+        base.pop('address')
+        pickup=self.call('/api/orders',{**base,'wilayat':'مسقط','delivery_method':'office'})
+        self.assertEqual(pickup['address'],'')
+        self.call('/api/admin/status',{'id':pickup['id'],'status':'cancelled'})
 
     def test_product_offer_price_and_expiry(self):
         from product_offers import oman_today
