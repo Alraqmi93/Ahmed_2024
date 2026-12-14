@@ -318,6 +318,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(200,{'ok':True})
                 if path in ('/api/orders','/api/promos/quote'):
                     payment = dict(c.execute('SELECT key,value FROM settings').fetchall())
+                    whatsapp_checkout=path=='/api/orders' and a.get('via_whatsapp') is True
+                    if whatsapp_checkout and not re.fullmatch(r'[1-9][0-9]{7,14}', payment.get('whatsapp_number','')):
+                        raise ValueError('WhatsApp checkout is currently unavailable / إتمام الطلب عبر واتساب غير متاح حالياً')
                     if not any(payment.get(k) for k in ('transfer_phone', 'bank_account', 'bank_iban')):
                         raise ValueError('Bank transfer is not configured yet / التحويل البنكي غير مفعّل بعد')
                     if path=='/api/promos/quote':a={**a,'customer':'quote','phone':'quote','address':'quote','delivery_method':'home'}
@@ -359,7 +362,9 @@ class Handler(BaseHTTPRequestHandler):
                     allocations=allocate_discount([price*q for p,q,option,price in lines],discount)
                     token=secrets.token_urlsafe(32)
                     oid=next_order_id(c)
-                    c.execute('INSERT INTO orders(id,customer,phone,address,total,cost,payment_token) VALUES(?,?,?,?,?,?,?)',(oid,customer,phone,address,total,cost,token))
+                    c.execute('''INSERT INTO orders(id,customer,phone,address,total,cost,payment_token,whatsapp_opened_at)
+                                 VALUES(?,?,?,?,?,?,?,CASE WHEN ? THEN CURRENT_TIMESTAMP END)''',
+                              (oid,customer,phone,address,total,cost,token,whatsapp_checkout))
                     c.execute('UPDATE orders SET delivery_method=?,delivery_fee=?,wilayat=?,subtotal=?,discount=?,promo_code=? WHERE id=?',(delivery,fee,wilayat,subtotal,discount,promo_code,oid))
                     c.execute('UPDATE orders SET cost_known=? WHERE id=?',(int(all(p['cost_known'] for p,q,option,price in lines)),oid))
                     for line_index,(p,q,option,unit_price) in enumerate(lines):

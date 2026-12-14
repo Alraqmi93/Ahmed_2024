@@ -227,8 +227,9 @@ function whatsappPaymentUrl(message,paymentSettings){
 
 function checkout(){
  cleanCart();if(!cart.length){showCart();return}
+ if(!whatsappPaymentUrl('',settings))return modal(`<h2>${t('واتساب غير متاح حالياً','WhatsApp checkout is unavailable')}</h2><p>${t('يرجى المحاولة لاحقاً.','Please try again later.')}</p>`);
  if(!settings.transfer_phone&&!settings.bank_account&&!settings.bank_iban)return modal(`<h2>${t('الطلبات قريباً','Orders opening soon')}</h2><p>${t('يحتاج المتجر إلى إضافة بيانات التحويل قبل استقبال الطلبات.','The shop needs to configure transfer details before accepting orders.')}</p>`);
- modal(`<h2>${t('إتمام طلبك','Place your order')}</h2><p class="notice">${t('سجّل طلبك ثم تابع الدفع عبر واتساب. ستفتح محادثة برسالة جاهزة تشمل رقم الطلب وبيانات التحويل؛ اضغط إرسال لمشاركتها مع المتجر، وانتظر تأكيد المبلغ النهائي قبل التحويل.','Place your order, then continue payment on WhatsApp. A prepared message includes your order number and transfer details; tap Send to share it with the shop, and wait for the final amount before transferring.')}</p><form id="checkout-form"><fieldset class="promo-checkout"><legend>${t('رمز خصم (اختياري)','Promo code (optional)')}</legend><label>${t('رمز الخصم','Promo code')}<input name="promo_code" maxlength="32" autocomplete="off" autocapitalize="characters" dir="ltr"></label><button type="button" id="apply-promo">${t('تطبيق الرمز','Apply code')}</button><div id="promo-status" role="status" aria-live="polite"></div></fieldset><label>${t('الاسم','Full name')}<input name="customer" required maxlength="150" autocomplete="name"></label><label>${t('رقم الهاتف','Phone number')}<input name="phone" type="tel" required maxlength="30" autocomplete="tel"></label><p class="notice">${t('نوصل طلباتكم داخل سلطنة عُمان فقط عبر جيناكم (Geenakum). اختر التوصيل للمنزل أو الاستلام من مكتب التوصيل. تظهر خيارات التوصيل ورسومها بعد اختيار الولاية.','We deliver only within Oman through Geenakum · جيناكم. Choose home delivery or delivery-office pickup. Available delivery methods and fees depend on your wilayat.')}</p><label>${t('الولاية','Wilayat')}<select name="wilayat" required><option value="">${t('اختر الولاية','Choose a wilayat')}</option>${wilayatOptions()}</select></label><label>${t('طريقة التوصيل','Delivery preference')}<select name="delivery_method" required disabled><option value="">${t('اختر الولاية أولاً','Choose a wilayat first')}</option></select></label><label><span id="delivery-address-label">${t('العنوان أو الولاية ومكتب التوصيل المفضل','Address or city and preferred delivery office')}</span><textarea name="address" required maxlength="1000" autocomplete="street-address"></textarea></label><div id="checkout-total" aria-live="polite"></div><button type="submit">${t('تسجيل الطلب والمتابعة للدفع','Place order & continue to payment')}</button></form>`);
+ modal(`<h2>${t('إتمام طلبك','Place your order')}</h2><p class="notice">${t('اضغط إتمام الطلب عبر واتساب لحفظ طلبك وفتح رسالة جاهزة. أرسل الرسالة إلى المتجر وانتظر تأكيد المبلغ قبل التحويل.','Complete your order via WhatsApp to save it and open a prepared message. Tap Send and wait for the shop to confirm the amount before transferring.')}</p><form id="checkout-form"><fieldset class="promo-checkout"><legend>${t('رمز خصم (اختياري)','Promo code (optional)')}</legend><label>${t('رمز الخصم','Promo code')}<input name="promo_code" maxlength="32" autocomplete="off" autocapitalize="characters" dir="ltr"></label><button type="button" id="apply-promo">${t('تطبيق الرمز','Apply code')}</button><div id="promo-status" role="status" aria-live="polite"></div></fieldset><label>${t('الاسم','Full name')}<input name="customer" required maxlength="150" autocomplete="name"></label><label>${t('رقم الهاتف','Phone number')}<input name="phone" type="tel" required maxlength="30" autocomplete="tel"></label><p class="notice">${t('نوصل طلباتكم داخل سلطنة عُمان فقط عبر جيناكم (Geenakum). اختر التوصيل للمنزل أو الاستلام من مكتب التوصيل. تظهر خيارات التوصيل ورسومها بعد اختيار الولاية.','We deliver only within Oman through Geenakum · جيناكم. Choose home delivery or delivery-office pickup. Available delivery methods and fees depend on your wilayat.')}</p><label>${t('الولاية','Wilayat')}<select name="wilayat" required><option value="">${t('اختر الولاية','Choose a wilayat')}</option>${wilayatOptions()}</select></label><label>${t('طريقة التوصيل','Delivery preference')}<select name="delivery_method" required disabled><option value="">${t('اختر الولاية أولاً','Choose a wilayat first')}</option></select></label><label><span id="delivery-address-label">${t('العنوان أو الولاية ومكتب التوصيل المفضل','Address or city and preferred delivery office')}</span><textarea name="address" required maxlength="1000" autocomplete="street-address"></textarea></label><div id="checkout-total" aria-live="polite"></div><button type="submit">${t('إتمام الطلب عبر واتساب','Complete order via WhatsApp')}</button></form>`);
  const subtotal=cart.reduce((sum,item)=>sum+cartInfo(item).price*item.quantity,0),form=$('#checkout-form');
  let quote;
  const showQuote=q=>{
@@ -252,20 +253,27 @@ function checkout(){
   setDeliveryOptions(form,deliveryMethod.value);
   updateDelivery();
  };
- $('#checkout-form').onsubmit=async e=>{
- e.preventDefault();const b=e.target.querySelector('button[type=submit]');b.disabled=true;
- try{
- const customer=Object.fromEntries(new FormData(e.target));
- const o=await api('/api/orders',{...customer,items:cart});
- cart=[];updateCount();
- settings={...settings,...o.payment_settings};
- const message=whatsappOrderMessage(o,settings);
- const url=whatsappPaymentUrl(message,settings);
- modal(`<h2>${t('تم تسجيل طلبك','Order recorded')} #${o.id}</h2><p>${t('لم يتم استلام أي دفعة. يمكنك الآن متابعة الدفع مع المتجر.','No payment has been taken. You can now arrange payment with the shop.')}</p>${discountSummary(o)}${url?`<a id="whatsapp-pay" class="button" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${t('متابعة الدفع عبر واتساب','Continue payment on WhatsApp')} ↗</a><button id="copy-order-message" type="button">${t('نسخ رسالة الطلب كاملة','Copy full order message')}</button><p class="payment-help">${t('يفتح واتساب برسالة جاهزة تتضمن بيانات التحويل. اضغط إرسال، ثم أكمل مع المتجر وأرسل إيصال التحويل. إذا لم يفتح التطبيق، استخدم واتساب ويب.','Opens WhatsApp with a prepared message containing transfer details. Tap Send, then continue with the shop and share your transfer receipt. WhatsApp Web also works.')}</p>`:`<p class="notice">${t('لم يُضبط رقم واتساب المتجر بعد. تواصل عبر حساب إنستغرام لتأكيد طلبك.','The shop WhatsApp number is not configured yet. Contact the shop through Instagram to confirm your order.')} <a href="https://www.instagram.com/lil.marvels.om/" target="_blank" rel="noopener noreferrer" dir="ltr">@lil.marvels.om ↗</a></p>`}<p class="notice">${t('انتظر تأكيد المبلغ النهائي قبل التحويل. الطلب غير مدفوع حتى يتحقق المتجر من الاستلام.','Wait for the final amount before transferring. Your order remains unpaid until the shop verifies receipt.')}</p><details><summary>${t('عرض بيانات التحويل هنا','View transfer details here')}</summary>${bankInfo()}</details>`);
- if($('#copy-order-message'))$('#copy-order-message').onclick=async()=>{try{await navigator.clipboard.writeText(message);toast(t('تم نسخ الطلب كاملاً — الصقه في محادثة واتساب','Full order copied — paste it into the WhatsApp chat'))}catch{modal(`<h2>${t('رسالة الطلب كاملة','Full order message')}</h2><textarea class="full-order-message" dir="${lang==='ar'?'rtl':'ltr'}" readonly>${esc(message)}</textarea>`);$('.full-order-message').select()}};
- if($('#whatsapp-pay'))$('#whatsapp-pay').onclick=()=>{fetch('/api/orders/whatsapp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:o.id,token:o.payment_token}),keepalive:true}).catch(()=>{});};
- loadProducts().catch(()=>toast(t('تعذّر تحديث المخزون المعروض؛ طلبك محفوظ.','Could not refresh displayed stock; your order is saved.')));
- }catch(err){toast(err.message);b.disabled=false}
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  const button=form.querySelector('button[type=submit]');
+  if(button.disabled)return;
+  button.disabled=true;
+  let order;
+  try{
+   order=await api('/api/orders',{...Object.fromEntries(new FormData(form)),items:cart,via_whatsapp:true});
+  }catch(error){
+   toast(error.message);
+   button.disabled=false;
+   return;
+  }
+  cart=[];
+  updateCount();
+  settings={...settings,...order.payment_settings};
+  const url=whatsappPaymentUrl(whatsappOrderMessage(order,settings),settings);
+  modal(`<h2>${t('تم تسجيل طلبك','Order recorded')} #${order.id}</h2>${discountSummary(order)}
+   <p>${t('اضغط إرسال في واتساب لمشاركة الطلب مع المتجر.','Tap Send in WhatsApp to share your order with the shop.')}</p>
+   <a class="button" href="${esc(url)}">${t('فتح واتساب','Open WhatsApp')} ↗</a>`);
+  location.assign(url);
  };
 }
 

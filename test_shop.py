@@ -19,6 +19,30 @@ class ShopTest(unittest.TestCase):
     def call(cls,path,data=None):
         req=urllib.request.Request('http://127.0.0.1:18080'+path,data=json.dumps(data).encode() if data is not None else None,headers={'Content-Type':'application/json'})
         with cls.client.open(req) as r:return json.load(r)
+    def test_whatsapp_checkout_records_direct_handoff(self):
+        self.call('/api/login',{'password':self.password})
+        self.call('/api/admin/settings',{'transfer_phone':'90000000'})
+        original=self.call('/api/settings').get('whatsapp_number','')
+        product=self.call('/api/products')[0]
+        customer=dict(customer='WhatsApp checkout',phone='90000000',address='Test',wilayat='مسقط',
+                      delivery_method='home',via_whatsapp=True,items=[{'id':product['id'],'quantity':1}])
+        before={order['id'] for order in self.call('/api/admin')['orders']}
+        try:
+            self.call('/api/admin/settings',{'whatsapp_number':''})
+            with self.assertRaises(urllib.error.HTTPError) as failure:
+                self.call('/api/orders',customer)
+            self.assertEqual(failure.exception.code,400)
+            self.assertEqual({order['id'] for order in self.call('/api/admin')['orders']},before)
+            self.call('/api/admin/settings',{'whatsapp_number':'96890000000'})
+            order=self.call('/api/orders',customer)
+            saved=next(row for row in self.call('/api/admin')['orders'] if row['id']==order['id'])
+            self.assertEqual((saved['customer'],saved['status']),('WhatsApp checkout','new'))
+            self.assertTrue(saved['whatsapp_opened_at'])
+            self.assertEqual(order['payment_settings']['whatsapp_number'],'96890000000')
+            self.call('/api/admin/status',{'id':order['id'],'status':'cancelled'})
+        finally:
+            self.call('/api/admin/settings',{'whatsapp_number':original})
+
     def test_wilayat_delivery(self):
         settings=self.call('/api/settings')
         names=[ar for _, _, group in settings['governorates'] for ar, _ in group]
