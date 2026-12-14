@@ -353,7 +353,7 @@ class Handler(BaseHTTPRequestHandler):
                         c.execute('INSERT INTO lines(order_id,product_id,name,quantity,price,cost,option_id,option_label,discount) VALUES(?,?,?,?,?,?,?,?,?)',(oid,p['id'],p['name'],q,unit_price,p['cost']*len(stock_components(option)),option_id,option['label'] if option else '',allocations[line_index]))
                         adjust_stock(c,p['id'],option_id,-q)
                     c.commit()
-                    return self.send(201,{'id':oid,'subtotal':subtotal,'discount':discount,'promo_code':promo_code,'total':total,'customer':customer,'phone':phone,'delivery_method':delivery,'address':address,'payment_token':token,'lines':[{'product_id':p['id'],'name':p['name'],'name_en':p['name_en'],'quantity':q,'price':price,'option_id':option['id'] if option else None,'option_label':option['label'] if option else ''} for p,q,option,price in lines]})
+                    return self.send(201,{'id':oid,'subtotal':subtotal,'discount':discount,'promo_code':promo_code,'total':total,'customer':customer,'phone':phone,'delivery_method':delivery,'address':address,'payment_token':token,'payment_settings':payment,'lines':[{'product_id':p['id'],'name':p['name'],'name_en':p['name_en'],'quantity':q,'price':price,'option_id':option['id'] if option else None,'option_label':option['label'] if option else ''} for p,q,option,price in lines]})
                 if path == '/api/admin/archive':
                     c.execute('UPDATE products SET active=? WHERE id=? AND deleted=0',(1 if a.get('active') else 0,int(a['id'])))
                 elif path == '/api/admin/archive-bulk':
@@ -446,6 +446,13 @@ class Handler(BaseHTTPRequestHandler):
                         current=c.execute('SELECT * FROM products WHERE id=?',(int(a['id']),)).fetchone()
                         if active_options(current):c.execute('UPDATE products SET stock=? WHERE id=?',(physical_stock(active_options(current)),int(a['id'])))
                 elif path == '/api/admin/settings':
+                    for key in ('whatsapp_template_ar','whatsapp_template_en'):
+                        if key not in a:
+                            continue
+                        template=a[key]
+                        if not isinstance(template,str) or len(template)>4000:
+                            raise ValueError('WhatsApp messages must be at most 4000 characters / الحد الأقصى لرسالة واتساب هو 4000 حرف')
+                        c.execute('INSERT OR REPLACE INTO settings VALUES(?,?)',(key,template.strip()))
                     if 'whatsapp_number' in a:
                         number=str(a['whatsapp_number']).strip().replace(' ','').lstrip('+')
                         if number and (not number.isascii() or not number.isdigit() or not 8<=len(number)<=15 or number.startswith('0')):
