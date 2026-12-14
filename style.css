@@ -86,3 +86,5 @@ body{background:var(--cream);color:var(--ink)}button{border-radius:10px}button:h
 
 .order-summary-text { display: block; width: 100%; margin-block: .45rem .9rem; line-height: 1.65; }
 .order-summary-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.order-table tbody tr[data-order-status="completed"] { background-color: #e6f3e7; }
+.order-table tbody tr[data-order-status="paid"] { background-color: #fff5d7; }

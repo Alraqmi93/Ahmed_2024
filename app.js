@@ -662,7 +662,7 @@ if(view==='orders'||view==='cancelled-orders'){
      <button class="order-delete" type="button" data-delete-order="${order.id}">${t('حذف الطلب','Delete order')}</button>
     </div>`,
    ];
-   return `<tr>${cells.map((cell,index)=>`<td data-label="${esc(headings[index])}"><div class="order-cell">${cell}</div></td>`).join('')}</tr>`;
+   return `<tr data-order-status="${esc(order.status)}">${cells.map((cell,index)=>`<td data-label="${esc(headings[index])}"><div class="order-cell">${cell}</div></td>`).join('')}</tr>`;
   }).join('')}</tbody>
  </table></div>`:`<p class="empty">${t('لا توجد طلبات مطابقة','No matching orders.')}</p>`;
 }
