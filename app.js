@@ -50,6 +50,17 @@ function updateCount(){localStorage.setItem('cart',JSON.stringify(cart));$('#car
 const optionsFor=p=>p?.options||[];
 const displayPrice=p=>optionsFor(p).length?Math.min(...optionsFor(p).map(o=>o.price??p.price)):p.price;
 const omanDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Muscat',year:'numeric',month:'2-digit',day:'2-digit'});
+const omanDateTime=new Intl.DateTimeFormat('sv-SE',{
+ timeZone:'Asia/Muscat',year:'numeric',month:'2-digit',day:'2-digit',
+ hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',
+});
+function omanTimestamp(value,dateOnly=false){
+ if(!value)return '';
+ // SQLite's CURRENT_TIMESTAMP omits the timezone and is stored in UTC.
+ const input=value.replace(' ','T');
+ const date=new Date(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(input)?input+'Z':input);
+ return Number.isFinite(date.getTime())?(dateOnly?omanDate:omanDateTime).format(date):'';
+}
 function offerPrice(product,regular){
  const offer=product.offer_price;
  return offer!=null&&offer<regular&&(!product.offer_until||product.offer_until>=omanDate.format(new Date()))?offer:null;
@@ -306,7 +317,7 @@ $$('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;renderAdmin()});
 const bankTab=document.createElement('button');bankTab.dataset.view='settings';$('.admin-tabs').append(bankTab);bankTab.onclick=()=>{view='settings';renderAdmin()};
 const statuses=()=>({new:t('غير مدفوع','Unpaid'),confirmed:t('تم التأكيد · غير مدفوع','Confirmed · unpaid'),paid:t('تم التحقق من التحويل','Transfer verified'),completed:t('تم الدفع والمعالجة','Paid & processed'),cancelled:t('ملغي','Cancelled')});
 let statsPeriod='all',statsRequest=0;
-const omanToday=()=>{const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Muscat',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-')};
+const omanToday=()=>omanDate.format(new Date());
 let statsDate=omanToday();
 async function renderStatistics(){
  const ticket=++statsRequest;
@@ -424,7 +435,7 @@ function customerHistory(customer){
    <th scope="col">${t('التاريخ','Date')}</th><th scope="col">${t('الحالة','Status')}</th>
    <th scope="col">${t('المبلغ','Amount')}</th></tr></thead><tbody>
   ${customer.order_ids.map(id=>{const order=ordersById.get(id);
-    return `<tr><td>#${id}</td><td><bdi>${esc(order.created?.slice(0,10)||'—')}</bdi></td>
+    return `<tr><td>#${id}</td><td><bdi>${esc(omanTimestamp(order.created,true)||'—')}</bdi></td>
      <td>${esc(labels[order.status]||order.status)}</td><td>${price(order.total)}</td></tr>`;
   }).join('')}</tbody></table></div>`);
 }
@@ -464,7 +475,7 @@ if(view==='orders'||view==='cancelled-orders'){
    <select id="order-filter">${filters.map(([key,label])=>`<option value="${key}" ${orderFilter===key?'selected':''}>${label}</option>`).join('')}</select></label>`}
   <label>${t('البحث في الطلبات','Search orders')}<input id="order-search" type="search" value="${esc(orderSearch)}" placeholder="${t('رقم الطلب أو اسم العميل أو الهاتف','Order number, customer, or phone')}"></label>
   <button id="refresh-orders">${t('تحديث الطلبات','Refresh orders')}</button>
- </div>${cancelled?'':`<p class="notice">${t('تُحذف الطلبات التي لم يُتحقق من دفعها بعد ٢٤ ساعة من تسجيلها، وتعود الكميات إلى المخزون. بعد التحقق من التحويل، حدّد حالة الطلب لتسجيل الدفع.','Orders without verified payment expire 24 hours after checkout and reserved stock is returned. After verifying a transfer, update the order status to record payment.')}</p>`}`;
+ </div><p class="inventory-note">${t('تُعرض الأوقات بتوقيت مسقط (UTC+4).','Times are shown in Muscat time (UTC+4).')}</p>${cancelled?'':`<p class="notice">${t('تُحذف الطلبات التي لم يُتحقق من دفعها بعد ٢٤ ساعة من تسجيلها، وتعود الكميات إلى المخزون. بعد التحقق من التحويل، حدّد حالة الطلب لتسجيل الدفع.','Orders without verified payment expire 24 hours after checkout and reserved stock is returned. After verifying a transfer, update the order status to record payment.')}</p>`}`;
  const headings=[t('الطلب','Order'),t('العميل والتوصيل','Customer & delivery'),t('المنتجات','Items'),
   t('المجموع','Subtotal'),t('خطوة واتساب','WhatsApp step'),t('الحالة','Status')];
  html+=list.length?`<div class="table-wrap order-table-wrap"><table class="order-table">
@@ -472,11 +483,11 @@ if(view==='orders'||view==='cancelled-orders'){
   <tbody>${list.map(order=>{
    const delivery=order.delivery_method==='home'?t('توصيل للمنزل','Home delivery'):order.delivery_method==='office'?t('استلام من مكتب التوصيل','Delivery-office pickup'):t('طريقة التوصيل غير محددة','Delivery not specified');
    const cells=[
-    `#${order.id}${isNewOrder(order)?` <span class="new-order-badge"><span aria-hidden="true">●</span> ${t('جديد','New')}</span>`:''}<small>${esc(order.created)}</small>`,
+    `#${order.id}${isNewOrder(order)?` <span class="new-order-badge"><span aria-hidden="true">●</span> ${t('جديد','New')}</span>`:''}<small><bdi>${esc(omanTimestamp(order.created))}</bdi></small>`,
     `${esc(order.customer)}<small>${esc(order.phone)}</small><small>${delivery}${order.delivery_method?' · Geenakum / جيناكم':''}</small><small>${esc(wilayatName(order.wilayat))}</small><small>${esc(order.address)}</small>`,
     order.lines.map(line=>`${esc(line.name)}${line.option_label?' — '+esc(line.option_label):''} × ${line.quantity}`).join('<br>'),
     `${price(order.total)}${order.delivery_fee!=null?`<small>${t('رسوم التوصيل','Delivery fee')}: ${price(order.delivery_fee)}<br>${t('الإجمالي شامل التوصيل','Total including delivery')}: ${price(order.total+order.delivery_fee)}</small>`:''}${order.discount?`<small>${t('خصم','Discount')}: ${price(order.discount)} · ${esc(order.promo_code)}</small>`:''}${order.cost_known?'':`<small class="low">${t('تكلفة غير معروفة: الربح غير محسوب','Unknown cost: profit excluded')}</small>`}`,
-    `${order.whatsapp_opened_at?t('ضغط متابعة واتساب','Clicked WhatsApp'):t('وصل للدفع','Reached checkout')}<small>${esc(order.whatsapp_opened_at||'')}</small>`,
+    `${order.whatsapp_opened_at?t('ضغط متابعة واتساب','Clicked WhatsApp'):t('وصل للدفع','Reached checkout')}<small><bdi>${esc(omanTimestamp(order.whatsapp_opened_at))}</bdi></small>`,
     cancelled?statuses().cancelled:`<div class="order-actions"><button type="button" data-edit-order="${order.id}">${t('تعديل الطلب','Edit order')}</button><select data-status="${order.id}" aria-label="${t('حالة الطلب','Order status')} #${order.id}">${Object.entries(statuses()).map(([key,label])=>`<option value="${key}" ${order.status===key?'selected':''}>${label}</option>`).join('')}</select></div>`,
    ];
    return `<tr>${cells.map((cell,index)=>`<td data-label="${esc(headings[index])}"><div class="order-cell">${cell}</div></td>`).join('')}</tr>`;
@@ -484,7 +495,7 @@ if(view==='orders'||view==='cancelled-orders'){
  </table></div>`:`<p class="empty">${t('لا توجد طلبات مطابقة','No matching orders.')}</p>`;
 }
 
-if(view==='purchases'){html=`<button id="new-purchase">+ ${t('إضافة أمر شراء','Add purchase order')}</button><p class="notice">${t('تتبّع أوامر الشراء ثم سجّل الاستلام لإضافة المخزون وتحديث التكلفة بالمتوسط المرجّح.','Track purchase orders, then receive them to increase stock and update the weighted average unit cost.')}</p><div class="table-wrap"><table><thead><tr>${[t('المورد','Supplier'),t('المنتج','Product'),t('الكمية','Quantity'),t('التكلفة الإجمالية','Total cost'),t('التاريخ','Date'),t('الحالة','Status')].map(s=>`<th>${s}</th>`).join('')}</tr></thead><tbody>${a.purchases.map(p=>`<tr><td>${esc(p.supplier)}</td><td>${esc(pname(a.products.find(x=>x.id===p.product_id)||{name:p.product_name||'#'+p.product_id}))}${p.option_label?`<small>${esc(p.option_label)}</small>`:''}</td><td>${p.quantity}</td><td>${price(p.quantity*p.unit_cost)}</td><td>${esc(p.created)}</td><td>${p.status==='ordered'?`<button data-receive="${p.id}">${t('تسجيل الاستلام','Receive stock')}</button>`:t('مستلم','Received')}</td></tr>`).join('')}</tbody></table></div>`}
+if(view==='purchases'){html=`<button id="new-purchase">+ ${t('إضافة أمر شراء','Add purchase order')}</button><p class="notice">${t('تتبّع أوامر الشراء ثم سجّل الاستلام لإضافة المخزون وتحديث التكلفة بالمتوسط المرجّح.','Track purchase orders, then receive them to increase stock and update the weighted average unit cost.')}</p><div class="table-wrap"><table><thead><tr>${[t('المورد','Supplier'),t('المنتج','Product'),t('الكمية','Quantity'),t('التكلفة الإجمالية','Total cost'),t('التاريخ','Date'),t('الحالة','Status')].map(s=>`<th>${s}</th>`).join('')}</tr></thead><tbody>${a.purchases.map(p=>`<tr><td>${esc(p.supplier)}</td><td>${esc(pname(a.products.find(x=>x.id===p.product_id)||{name:p.product_name||'#'+p.product_id}))}${p.option_label?`<small>${esc(p.option_label)}</small>`:''}</td><td>${p.quantity}</td><td>${price(p.quantity*p.unit_cost)}</td><td><bdi>${esc(omanTimestamp(p.created))}</bdi></td><td>${p.status==='ordered'?`<button data-receive="${p.id}">${t('تسجيل الاستلام','Receive stock')}</button>`:t('مستلم','Received')}</td></tr>`).join('')}</tbody></table></div>`}
 if(view==='analysis'){html='<section id="sales-insights"></section>'}
 if(view==='expenses'){html=`<p>${t('جارٍ تحميل التكاليف…','Loading costs…')}</p>`}
 if(view==='settings'){html=`<h2>${t('إعدادات التحويل والدفع','Transfer & payment settings')}</h2><p class="notice">${t('عدّل البيانات هنا واضغط حفظ. يظهر التحويل برقم الهاتف أولاً، ثم الحساب البنكي. تُعرض هذه البيانات للعملاء ولا يتم خصم مبالغ تلقائياً.','Edit the details below and save. Phone transfer appears first, followed by bank transfer. Customers see these details; no automatic charges are made.')}</p><form id="bank-form">${[['whatsapp_number',t('رقم واتساب المتجر مع رمز الدولة (مثال: 96899192820)','Shop WhatsApp number with country code (e.g. 96899192820)')],['transfer_phone',t('رقم هاتف التحويل — الخيار الأول','Transfer phone number — first option')],['bank_name',t('اسم البنك','Bank name')],['bank_holder',t('اسم صاحب الحساب','Account holder')],['bank_account',t('رقم الحساب','Account number')],['bank_iban','IBAN'],['bank_swift',t('رمز SWIFT','SWIFT code')]].map(([k,v])=>`<label>${v}<input name="${k}" value="${esc(settings[k]||'')}" maxlength="200" dir="ltr" ${['transfer_phone','whatsapp_number'].includes(k)?'type="tel"':''}></label>`).join('')}${whatsappTemplateEditor()}<button type="submit">${t('حفظ إعدادات الدفع','Save payment settings')}</button></form><h3>${t('معاينة ما يظهر للعميل','Customer payment preview')}</h3>${bankInfo()}<p>${t('الدفع بالبطاقة يتطلب تكامل مزود دفع وحساب تاجر.','Card payments require a payment provider integration and a merchant account.')}</p>`}
