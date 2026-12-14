@@ -1,8 +1,7 @@
 """Atomic amendments of saved customer orders and their stock reservations."""
+from delivery import STANDARD_DELIVERY_FEES, delivery_fee
 from product_options import adjust_stock, selected_option, stock_components
 from promo_codes import allocate_discount, discount_for
-
-DELIVERY_FEES = {'home': 2000, 'office': 1000}
 
 
 def edit_order(c, data, quantity):
@@ -17,6 +16,11 @@ def edit_order(c, data, quantity):
     delivery = data['delivery_method']
     if any(not value or len(value) > 1000 for value in contact) or delivery not in ('home', 'office', ''):
         raise ValueError('أكمل بيانات العميل والتوصيل / Complete the customer and delivery details')
+    wilayat = data.get('wilayat', order['wilayat'])
+    if wilayat or order['wilayat']:
+        fee = delivery_fee(wilayat, delivery)
+    else:
+        fee = STANDARD_DELIVERY_FEES.get(delivery, 0) if order['delivery_fee'] is not None else None
     items = data['items']
     if not isinstance(items, list) or not 1 <= len(items) <= 100:
         raise ValueError('أبقِ صنفاً واحداً على الأقل أو ألغِ الطلب بالكامل / Keep at least one item or cancel the whole order')
@@ -29,9 +33,8 @@ def edit_order(c, data, quantity):
         if key in requested:
             raise ValueError('أدخل كل صنف مرة واحدة / Enter each item once')
         requested[key] = quantity(item['quantity'], 1, 100)
-    fee = DELIVERY_FEES.get(delivery, 0) if order['delivery_fee'] is not None else None
-    c.execute('UPDATE orders SET customer=?,phone=?,address=?,delivery_method=?,delivery_fee=?,edit_version=edit_version+1 WHERE id=?',
-              (*contact, delivery, fee, order_id))
+    c.execute('UPDATE orders SET customer=?,phone=?,address=?,delivery_method=?,delivery_fee=?,wilayat=?,edit_version=edit_version+1 WHERE id=?',
+              (*contact, delivery, fee, wilayat, order_id))
     if requested == {key: line['quantity'] for key, line in old.items()}:
         if fee != order['delivery_fee'] and order['status'] in ('paid', 'completed'):
             c.execute("UPDATE orders SET status='confirmed',completed_at=NULL WHERE id=?", (order_id,))

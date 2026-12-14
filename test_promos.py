@@ -56,7 +56,7 @@ class PromoCheckoutTest(unittest.TestCase):
         quote=self.call('/api/promos/quote',{'items':items,'promo_code':'save10','discount':999999,'total':1},True)
         self.assertEqual((quote['subtotal'],quote['discount'],quote['total']),(12900,1290,11610))
         self.assertEqual(self.call('/api/products'),before)
-        payload={'customer':'Test','phone':'90000000','address':'Muscat','delivery_method':'home','items':items,'promo_code':'SAVE10','total':1,'discount':999999}
+        payload={'customer':'Test','phone':'90000000','address':'Muscat','delivery_method':'home','wilayat':'مسقط','items':items,'promo_code':'SAVE10','total':1,'discount':999999}
         with self.assertRaises(urllib.error.HTTPError):self.call('/api/orders',{**payload,'promo_code':'UNKNOWN'},True)
         self.assertEqual(self.call('/api/products'),before)
         order=self.call('/api/orders',payload,True)

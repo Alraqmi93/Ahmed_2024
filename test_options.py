@@ -24,7 +24,7 @@ class OptionTest(unittest.TestCase):
   self.call('/api/admin/product',payload)
   p=next(p for p in self.call('/api/products') if p['id']==product['id']);boys,girls=p['options']
   self.assertEqual(p['stock'],3);self.assertNotIn('archived_options',p)
-  def order(items):return self.call('/api/orders',{'customer':'Test','phone':'90000001','address':'Muscat','delivery_method':'home','items':items})
+  def order(items):return self.call('/api/orders',{'customer':'Test','phone':'90000001','address':'Muscat','delivery_method':'home','wilayat':'مسقط','items':items})
   for items in [[{'id':p['id'],'quantity':1}],[{'id':p['id'],'option_id':'forged','quantity':1}],[{'id':p['id'],'option_id':boys['id'],'quantity':3}]]:
    with self.assertRaises(urllib.error.HTTPError):order(items)
   o=order([{'id':p['id'],'option_id':boys['id'],'quantity':2},{'id':p['id'],'option_id':girls['id'],'quantity':1}])
@@ -59,7 +59,7 @@ class OptionTest(unittest.TestCase):
 
   def order(items,path='/api/orders'):
    return self.call(path,{'customer':'Test','phone':'90000001','address':'Muscat',
-                          'delivery_method':'home','items':[
+                          'delivery_method':'home','wilayat':'مسقط','items':[
                            {'id':p['id'],'option_id':oid,'quantity':count} for oid,count in items]})
 
   def stock():

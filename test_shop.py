@@ -19,6 +19,37 @@ class ShopTest(unittest.TestCase):
     def call(cls,path,data=None):
         req=urllib.request.Request('http://127.0.0.1:18080'+path,data=json.dumps(data).encode() if data is not None else None,headers={'Content-Type':'application/json'})
         with cls.client.open(req) as r:return json.load(r)
+    def test_wilayat_delivery(self):
+        settings=self.call('/api/settings')
+        names=[ar for _, _, group in settings['governorates'] for ar, _ in group]
+        self.assertEqual(len(set(names)),63)
+        self.assertEqual(set(names),set(settings['wilayat_fees']))
+        restricted={
+            'خصب':3000,'الجازر':3000,'مصيرة':3000,'الدقم':3000,'محوت':3000,
+            'شليم وجزر الحلانيات':3000,'الجبل الأخضر':3000,'دباء':3000,
+            'هيماء':2000,'ثمريت':2000,'المزيونة':2000,
+        }
+        self.assertEqual({name:fees['home'] for name,fees in settings['wilayat_fees'].items()
+                          if 'office' not in fees},restricted)
+        self.call('/api/login',{'password':self.password})
+        self.call('/api/admin/settings',{'transfer_phone':'90000000'})
+        product=self.call('/api/products')[0]
+        base={'customer':'Test','phone':'90000000','address':'Test',
+              'items':[{'id':product['id'],'quantity':1}]}
+        for wilayat in ['', 'Unknown', *restricted]:
+            with self.subTest(wilayat=wilayat), self.assertRaises(urllib.error.HTTPError) as failure:
+                self.call('/api/orders',{**base,'wilayat':wilayat,'delivery_method':'office'})
+            self.assertEqual(failure.exception.code,400)
+        for wilayat,method,fee in [('مسقط','office',1000),('مسقط','home',2000),
+                                   ('دباء','home',3000),('هيماء','home',2000)]:
+            with self.subTest(wilayat=wilayat,method=method):
+                order=self.call('/api/orders',{**base,'wilayat':wilayat,'delivery_method':method,'delivery_fee':1})
+                self.assertEqual((order['wilayat'],order['delivery_fee'],order['total_due']),
+                                 (wilayat,fee,order['total']+fee))
+                saved=next(row for row in self.call('/api/admin')['orders'] if row['id']==order['id'])
+                self.assertEqual((saved['wilayat'],saved['delivery_fee']),(wilayat,fee))
+                self.call('/api/admin/status',{'id':order['id'],'status':'cancelled'})
+
     def test_business_flow(self):
         products=self.call('/api/products'); self.assertEqual(len(products),6); self.assertNotIn('cost',products[0])
         self.assertEqual(products[0]['ages'],['3–5'])
@@ -42,7 +73,7 @@ class ShopTest(unittest.TestCase):
             self.call('/api/admin/settings',{'whatsapp_number':'https://invalid.example'})
         self.call('/api/admin/settings',{'bank_iban':''})
         p=products[0]
-        order=self.call('/api/orders',{'customer':'Test','phone':'90000000','address':'Test address','delivery_method':'home','items':[{'id':p['id'],'quantity':2}]})
+        order=self.call('/api/orders',{'customer':'Test','phone':'90000000','address':'Test address','delivery_method':'home','wilayat':'مسقط','items':[{'id':p['id'],'quantity':2}]})
         self.assertEqual(order['delivery_method'],'home')
         self.assertEqual((order['customer'],order['phone']),('Test','90000000'))
         self.assertEqual(order['lines'][0]['product_id'],p['id'])
@@ -83,7 +114,7 @@ class ShopTest(unittest.TestCase):
         self.call('/api/admin/status',{'id':order['id'],'status':'cancelled'})
         self.assertEqual(self.call('/api/products')[0]['stock'],p['stock'])
         self.assertEqual(self.call('/api/admin/stats?period=all')['sales'],0)
-        with self.assertRaises(urllib.error.HTTPError):self.call('/api/orders',{'customer':'Test','phone':'90000000','address':'Test','delivery_method':'office','items':[{'id':p['id'],'quantity':100}]})
+        with self.assertRaises(urllib.error.HTTPError):self.call('/api/orders',{'customer':'Test','phone':'90000000','address':'Test','delivery_method':'office','wilayat':'مسقط','items':[{'id':p['id'],'quantity':100}]})
         self.assertEqual(self.call('/api/products')[0]['stock'],p['stock'])
         self.call('/api/admin/purchase',{'product_id':p['id'],'supplier':'Test supplier','quantity':3,'unit_cost':'2.5'})
         self.assertEqual(self.call('/api/products')[0]['stock'],p['stock']+3)
@@ -127,7 +158,7 @@ class ShopTest(unittest.TestCase):
         self.call('/api/admin/archive',{'id':new['id'],'active':True})
         self.assertIn(new['id'],[x['id'] for x in self.call('/api/products')])
         self.call('/api/admin/product',{**new,'price':'1.5','cost':'','stock':1})
-        unknown=self.call('/api/orders',{'customer':'Unknown cost','phone':'90000000','address':'Test','delivery_method':'office','items':[{'id':new['id'],'quantity':1}]})
+        unknown=self.call('/api/orders',{'customer':'Unknown cost','phone':'90000000','address':'Test','delivery_method':'office','wilayat':'مسقط','items':[{'id':new['id'],'quantity':1}]})
         self.call('/api/admin/status',{'id':unknown['id'],'status':'completed','payment_verified':True})
         self.assertEqual(self.call('/api/admin')['orders'][0]['cost_known'],0)
         self.assertEqual(self.call('/api/admin')['orders'][0]['delivery_method'],'office')
@@ -160,7 +191,7 @@ class ShopTest(unittest.TestCase):
         self.call('/api/admin/settings', {'transfer_phone':'90000000'})
         products=self.call('/api/products')
         first,second=products[:2]
-        customer=dict(customer='Order editor', phone='90000001', address='Muscat', delivery_method='home')
+        customer=dict(customer='Order editor', phone='90000001', address='Muscat', delivery_method='home', wilayat='مسقط')
         created=self.call('/api/orders', {**customer,'items':[{'id':first['id'],'quantity':2}]})
         order_id=created['id']
         self.call('/api/admin/status', {'id':order_id,'status':'paid'})
