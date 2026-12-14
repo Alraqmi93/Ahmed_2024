@@ -734,6 +734,21 @@ function setupProductOptions(form,p){
  $('#add-product-option').onclick=()=>{capture();options.push({label:'',stock:0,price:''});renderOptions();$$('[data-option-label]').at(-1).focus()};
  renderOptions();return {getOptions(){capture();return options}};
 }
+function orderEditProductMatches(products,search){
+ const query=search.trim().replace(/[٠-٩۰-۹]/g,digit=>String(digit.charCodeAt(0)%16))
+  .replace(/^#\s*/,'').toLocaleLowerCase();
+ if(!query)return products;
+ if(/^\d+$/.test(query)){
+  const id=query.replace(/^0+(?=\d)/,'');
+  const exact=products.find(product=>String(product.id)===id);
+  return exact?[exact]:products.filter(product=>String(product.id).startsWith(id));
+ }
+ return products.filter(product=>[product.name,pname(product),product.name_en]
+  .some(name=>name&&name.toLocaleLowerCase().includes(query)));
+}
+function orderEditProductOption(product){
+ return `<option value="${product.id}">${esc(pname(product))} · #${product.id}</option>`;
+}
 function orderEditForm(order){
  const products=adminData.products.filter(product=>product.active);
  let items=order.lines.map(line=>({id:line.product_id,option_id:line.option_id||'',
@@ -748,10 +763,13 @@ function orderEditForm(order){
    <label>${t('طريقة التوصيل','Delivery method')}<select name="delivery_method"></select></label>
    <label><span id="order-edit-address-label"></span><textarea name="address" maxlength="1000">${esc(order.address)}</textarea></label>
    <div id="order-edit-lines"></div>
+   <label>${t('ابحث برقم الصنف أو اسمه','Search by item number or name')}
+    <input id="order-edit-product-search" type="search" autocomplete="off" aria-controls="order-edit-product" placeholder="${t('مثال: ٤٤٤','e.g. 444')}">
+   </label>
    <div class="form-grid">
     <label>${t('إضافة صنف','Add item')}<select id="order-edit-product">
      <option value="">${t('اختر منتجاً','Choose a product')}</option>
-     ${products.map(product=>`<option value="${product.id}">${esc(pname(product))}</option>`).join('')}
+     ${products.map(orderEditProductOption).join('')}
     </select></label>
     <label id="order-edit-option-label" hidden>${t('الخيار','Option')}<select id="order-edit-option"></select></label>
    </div>
@@ -815,6 +833,23 @@ function orderEditForm(order){
   $('#order-edit-option-label').hidden=!options.length;
   optionInput.innerHTML=options.map(option=>`<option value="${esc(option.id)}">${esc(option.label)}</option>`).join('');
   addButton.disabled=!product;
+ };
+ const productSearch=$('#order-edit-product-search');
+ productSearch.oninput=()=>{
+  const previous=productInput.value;
+  const matches=orderEditProductMatches(products,productSearch.value);
+  const prompt=matches.length?t('اختر منتجاً','Choose a product'):t('لا توجد أصناف مطابقة','No matching items');
+  productInput.innerHTML=`<option value="">${prompt}</option>`+matches.map(orderEditProductOption).join('');
+  productInput.value=productSearch.value.trim()&&matches.length===1?String(matches[0].id):
+   matches.some(product=>String(product.id)===previous)?previous:'';
+  productInput.onchange();
+ };
+ productSearch.onkeydown=event=>{
+  if(event.key==='Enter'&&!event.isComposing){
+   event.preventDefault();
+   if(productInput.value)(optionInput.options.length?optionInput:addButton).focus();
+   else productInput.focus();
+  }
  };
  addButton.onclick=()=>{
   const product=products.find(entry=>entry.id===+productInput.value);
