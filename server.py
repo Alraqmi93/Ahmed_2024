@@ -105,7 +105,7 @@ def init():
                 c.execute('ALTER TABLE '+table+' ADD COLUMN '+name+' '+definition)
         if 'status' not in [r[1] for r in c.execute('PRAGMA table_info(purchases)')]:
             c.execute("ALTER TABLE purchases ADD COLUMN status TEXT NOT NULL DEFAULT 'received'")
-        for name,definition in [('whatsapp_opened_at','TEXT'),('payment_token',"TEXT NOT NULL DEFAULT ''"),('delivery_method',"TEXT NOT NULL DEFAULT ''"),('delivery_fee','INTEGER'),('wilayat',"TEXT NOT NULL DEFAULT ''"),('completed_at','TEXT'),('edit_version','INTEGER NOT NULL DEFAULT 0')]:
+        for name,definition in [('whatsapp_opened_at','TEXT'),('payment_token',"TEXT NOT NULL DEFAULT ''"),('delivery_method',"TEXT NOT NULL DEFAULT ''"),('delivery_fee','INTEGER'),('wilayat',"TEXT NOT NULL DEFAULT ''"),('completed_at','TEXT'),('payment_verified_at','TEXT'),('edit_version','INTEGER NOT NULL DEFAULT 0')]:
             if name not in [r[1] for r in c.execute('PRAGMA table_info(orders)')]:
                 c.execute('ALTER TABLE orders ADD COLUMN '+name+' '+definition)
         if 'received_at' not in [r[1] for r in c.execute('PRAGMA table_info(purchases)')]:
@@ -563,6 +563,10 @@ class Handler(BaseHTTPRequestHandler):
                     if status=='cancelled' and old['status']!='cancelled':
                         restock_order(c,oid)
                     c.execute('UPDATE orders SET status=?,ever_paid=MAX(ever_paid,?),edit_version=edit_version+1 WHERE id=?',(status,int(status in ('paid','completed')),oid))
+                    if status in ('paid','completed') and old['status'] not in ('paid','completed'):
+                        c.execute('UPDATE orders SET payment_verified_at=CURRENT_TIMESTAMP WHERE id=?',(oid,))
+                    elif status=='completed' and old['status']=='paid':
+                        c.execute('UPDATE orders SET payment_verified_at=COALESCE(payment_verified_at,completed_at,created,CURRENT_TIMESTAMP) WHERE id=?',(oid,))
                     if status=='completed' and old['status']!='completed':
                         c.execute('UPDATE orders SET completed_at=COALESCE(completed_at,CURRENT_TIMESTAMP) WHERE id=?',(oid,))
                 else: return self.send(404,{'error':'Not found'})

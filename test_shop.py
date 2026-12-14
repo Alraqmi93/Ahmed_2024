@@ -155,7 +155,11 @@ class ShopTest(unittest.TestCase):
         self.assertEqual(self.call('/api/products')[0]['stock'],p['stock']-2)
         with self.assertRaises(urllib.error.HTTPError):self.call('/api/admin/status',{'id':order['id'],'status':'completed'})
         self.call('/api/admin/status',{'id':order['id'],'status':'paid'})
+        verified=self.call('/api/admin')['orders'][0]['payment_verified_at']
+        self.assertTrue(verified)
+        self.assertEqual(self.call('/api/admin/stats?period=all')['delivery_collected'],2000)
         self.call('/api/admin/status',{'id':order['id'],'status':'completed'})
+        self.assertEqual(self.call('/api/admin')['orders'][0]['payment_verified_at'],verified)
         o=self.call('/api/admin')['orders'][0]; self.assertEqual(o['status'],'completed'); self.assertGreater(o['total']-o['cost'],0)
         self.assertTrue(o['completed_at'])
         insight=self.call('/api/admin/insights?period=all')
@@ -165,7 +169,8 @@ class ShopTest(unittest.TestCase):
         self.call('/api/admin/adjustment',{'kind':'expense','category':'shipping','amount':'1.000','incurred_on':'2026-11-05','order_id':o['id'],'note':'Shipping test'})
         self.call('/api/admin/adjustment',{'kind':'income','category':'shipping','amount':'0.500','incurred_on':'2026-11-05'})
         financial=self.call('/api/admin/stats?period=all')
-        self.assertEqual(financial['net_profit'],financial['gross_profit']-500)
+        self.assertEqual(financial['net_profit'],financial['gross_profit']-1000)
+        self.assertEqual(financial['delivery_collected'],2000)
         adjustment=self.call('/api/admin')['adjustments'][-1]
         self.call('/api/admin/adjustment',{**adjustment,'amount':'1.500'})
         self.assertEqual(self.call('/api/admin/stats?period=all')['additional_costs'],1500)
