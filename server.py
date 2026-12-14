@@ -8,6 +8,7 @@ from http.cookies import SimpleCookie
 from urllib.parse import parse_qs, urlsplit
 from decimal import Decimal, InvalidOperation
 from datetime import date
+from order_edit import DELIVERY_FEES, edit_order
 from product_photos import MAX_BODY, UPLOAD_PATTERN, save_uploads, valid_image_url
 from product_categories import normalize_categories,stored_categories
 from product_options import (read_options, active_options, selected_option, save_options, adjust_stock,
@@ -98,7 +99,7 @@ def init():
                 c.execute('ALTER TABLE '+table+' ADD COLUMN '+name+' '+definition)
         if 'status' not in [r[1] for r in c.execute('PRAGMA table_info(purchases)')]:
             c.execute("ALTER TABLE purchases ADD COLUMN status TEXT NOT NULL DEFAULT 'received'")
-        for name,definition in [('whatsapp_opened_at','TEXT'),('payment_token',"TEXT NOT NULL DEFAULT ''"),('delivery_method',"TEXT NOT NULL DEFAULT ''"),('completed_at','TEXT'),('edit_version','INTEGER NOT NULL DEFAULT 0')]:
+        for name,definition in [('whatsapp_opened_at','TEXT'),('payment_token',"TEXT NOT NULL DEFAULT ''"),('delivery_method',"TEXT NOT NULL DEFAULT ''"),('delivery_fee','INTEGER'),('completed_at','TEXT'),('edit_version','INTEGER NOT NULL DEFAULT 0')]:
             if name not in [r[1] for r in c.execute('PRAGMA table_info(orders)')]:
                 c.execute('ALTER TABLE orders ADD COLUMN '+name+' '+definition)
         if 'received_at' not in [r[1] for r in c.execute('PRAGMA table_info(purchases)')]:
@@ -185,7 +186,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split('?')[0]
         if path == '/api/settings':
-            with closing(db()) as c, c: return self.send(200,dict(c.execute('SELECT key,value FROM settings').fetchall()))
+            with closing(db()) as c, c: return self.send(200,{**dict(c.execute('SELECT key,value FROM settings').fetchall()),'delivery_fees':DELIVERY_FEES})
         if path == '/api/products':
             with closing(db()) as c, c:
                 rows = [product_json(r) for r in c.execute('SELECT * FROM products WHERE active=1 AND deleted=0')]
@@ -307,7 +308,7 @@ class Handler(BaseHTTPRequestHandler):
                     c.commit()
                     return self.send(200,{'ok':True})
                 if path in ('/api/orders','/api/promos/quote'):
-                    payment = dict(c.execute('SELECT key,value FROM settings').fetchall())
+                    payment = {**dict(c.execute('SELECT key,value FROM settings').fetchall()),'delivery_fees':DELIVERY_FEES}
                     if not any(payment.get(k) for k in ('transfer_phone', 'bank_account', 'bank_iban')):
                         raise ValueError('Bank transfer is not configured yet / التحويل البنكي غير مفعّل بعد')
                     if path=='/api/promos/quote':a={**a,'customer':'quote','phone':'quote','address':'quote','delivery_method':'home'}
@@ -343,17 +344,18 @@ class Handler(BaseHTTPRequestHandler):
                     promo_code,discount=discount_for(c,a.get('promo_code',''),subtotal)
                     total=subtotal-discount
                     if path=='/api/promos/quote':return self.send(200,{'subtotal':subtotal,'discount':discount,'total':total,'promo_code':promo_code})
+                    fee=DELIVERY_FEES[delivery]
                     allocations=allocate_discount([price*q for p,q,option,price in lines],discount)
                     token=secrets.token_urlsafe(32)
                     oid=c.execute('INSERT INTO orders(customer,phone,address,total,cost,payment_token) VALUES(?,?,?,?,?,?)',(customer,phone,address,total,cost,token)).lastrowid
-                    c.execute('UPDATE orders SET delivery_method=?,subtotal=?,discount=?,promo_code=? WHERE id=?',(delivery,subtotal,discount,promo_code,oid))
+                    c.execute('UPDATE orders SET delivery_method=?,delivery_fee=?,subtotal=?,discount=?,promo_code=? WHERE id=?',(delivery,fee,subtotal,discount,promo_code,oid))
                     c.execute('UPDATE orders SET cost_known=? WHERE id=?',(int(all(p['cost_known'] for p,q,option,price in lines)),oid))
                     for line_index,(p,q,option,unit_price) in enumerate(lines):
                         option_id=option['id'] if option else None
                         c.execute('INSERT INTO lines(order_id,product_id,name,quantity,price,cost,option_id,option_label,discount) VALUES(?,?,?,?,?,?,?,?,?)',(oid,p['id'],p['name'],q,unit_price,p['cost']*len(stock_components(option)),option_id,option['label'] if option else '',allocations[line_index]))
                         adjust_stock(c,p['id'],option_id,-q)
                     c.commit()
-                    return self.send(201,{'id':oid,'subtotal':subtotal,'discount':discount,'promo_code':promo_code,'total':total,'customer':customer,'phone':phone,'delivery_method':delivery,'address':address,'payment_token':token,'payment_settings':payment,'lines':[{'product_id':p['id'],'name':p['name'],'name_en':p['name_en'],'quantity':q,'price':price,'option_id':option['id'] if option else None,'option_label':option['label'] if option else ''} for p,q,option,price in lines]})
+                    return self.send(201,{'id':oid,'subtotal':subtotal,'discount':discount,'promo_code':promo_code,'total':total,'customer':customer,'phone':phone,'delivery_method':delivery,'delivery_fee':fee,'total_due':total+fee,'address':address,'payment_token':token,'payment_settings':payment,'lines':[{'product_id':p['id'],'name':p['name'],'name_en':p['name_en'],'quantity':q,'price':price,'option_id':option['id'] if option else None,'option_label':option['label'] if option else ''} for p,q,option,price in lines]})
                 if path == '/api/admin/archive':
                     c.execute('UPDATE products SET active=? WHERE id=? AND deleted=0',(1 if a.get('active') else 0,int(a['id'])))
                 elif path == '/api/admin/archive-bulk':
@@ -492,7 +494,6 @@ class Handler(BaseHTTPRequestHandler):
                     c.execute('UPDATE products SET cost=?,cost_known=? WHERE id=?',(avg,int(p['cost_known'] or p['stock']==0),p['id']))
                     c.execute("UPDATE purchases SET status='received',received_at=CURRENT_TIMESTAMP,option_id=?,option_label=? WHERE id=?",(option['id'] if option else None,option['label'] if option else '',purchase['id']))
                 elif path == '/api/admin/order-edit':
-                    from order_edit import edit_order
                     edit_order(c,a,whole_quantity)
                 elif path == '/api/admin/status':
                     status=a['status']; oid=int(a['id'])

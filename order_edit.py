@@ -2,6 +2,8 @@
 from product_options import adjust_stock, selected_option, stock_components
 from promo_codes import allocate_discount, discount_for
 
+DELIVERY_FEES = {'home': 2000, 'office': 1000}
+
 
 def edit_order(c, data, quantity):
     c.execute('BEGIN IMMEDIATE')
@@ -27,9 +29,12 @@ def edit_order(c, data, quantity):
         if key in requested:
             raise ValueError('أدخل كل صنف مرة واحدة / Enter each item once')
         requested[key] = quantity(item['quantity'], 1, 100)
-    c.execute('UPDATE orders SET customer=?,phone=?,address=?,delivery_method=?,edit_version=edit_version+1 WHERE id=?',
-              (*contact, delivery, order_id))
+    fee = DELIVERY_FEES.get(delivery, 0) if order['delivery_fee'] is not None else None
+    c.execute('UPDATE orders SET customer=?,phone=?,address=?,delivery_method=?,delivery_fee=?,edit_version=edit_version+1 WHERE id=?',
+              (*contact, delivery, fee, order_id))
     if requested == {key: line['quantity'] for key, line in old.items()}:
+        if fee != order['delivery_fee'] and order['status'] in ('paid', 'completed'):
+            c.execute("UPDATE orders SET status='confirmed',completed_at=NULL WHERE id=?", (order_id,))
         return
 
     # Return reductions first so bundle components can be reserved by additions.
