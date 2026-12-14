@@ -446,6 +446,64 @@ function customerHistory(customer){
 }
 const isNewOrder=order=>order.status==='new'&&order.edit_version===0;
 const isUnpaidOrder=order=>['new','confirmed'].includes(order.status);
+function orderDeliveryLabel(method){
+ if(method==='home')return t('توصيل للمنزل','Home delivery');
+ if(method==='office')return t('استلام من مكتب التوصيل','Delivery-office pickup');
+ return t('طريقة التوصيل غير محددة','Delivery not specified');
+}
+function orderPaymentSummary(order){
+ if(order.status==='paid'||order.status==='completed')return t('مدفوع','Paid');
+ if(order.status==='cancelled')return order.ever_paid
+  ?t('ملغى · سبق تأكيد الدفع','Cancelled · payment previously verified')
+  :t('ملغى · غير مدفوع','Cancelled · unpaid');
+ return order.ever_paid?t('بانتظار إعادة تأكيد الدفع','Payment needs reconfirmation'):t('غير مدفوع','Unpaid');
+}
+function orderSummaryText(orders){
+ const rtl=lang==='ar';
+ const ltr=value=>rtl?'\u2066'+value+'\u2069':value;
+ const line=value=>rtl?'\u200f'+value+'\u200f':value;
+ const unknown=t('غير محددة','Not specified');
+ return orders.map(order=>[
+  ltr('#'+order.id),
+  t('الهاتف','Phone')+' · '+(order.phone?ltr(order.phone.replace(/\s+/g,' ')):unknown),
+  t('الولاية','Wilayat')+' · '+(wilayatName(order.wilayat)||unknown),
+  t('التوصيل','Delivery')+' · '+orderDeliveryLabel(order.delivery_method),
+  t('الدفع','Payment')+' · '+orderPaymentSummary(order),
+ ].map(line).join('\n')).join('\n\n');
+}
+function showOrderSummary(orders){
+ const text=orderSummaryText(orders);
+ const title=t('ملخص الطلبات المحددة','Selected order summary');
+ const canShare=typeof navigator.share==='function';
+ const url='https://wa.me/?text='+encodeURIComponent(text);
+ modal(`<h2>${title}</h2>
+  <label for="selected-order-summary">${t('نص الملخص','Summary text')}</label>
+  <textarea id="selected-order-summary" class="order-summary-text" rows="12" dir="${lang==='ar'?'rtl':'ltr'}" readonly></textarea>
+  <div class="order-summary-actions">
+   <button id="copy-order-summary" type="button">${t('نسخ النص','Copy text')}</button>
+   <a class="button" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${t('مشاركة عبر واتساب','Share via WhatsApp')} ↗</a>
+   ${canShare?`<button id="share-order-summary" type="button">${t('مشاركة…','Share…')}</button>`:''}
+  </div>
+  <p class="inventory-note" id="order-summary-feedback" role="status"></p>`);
+ const output=$('#selected-order-summary'), feedback=$('#order-summary-feedback');
+ output.value=text;
+ $('#copy-order-summary').onclick=async()=>{
+  try{
+   await navigator.clipboard.writeText(text);
+   feedback.textContent=t('تم نسخ الملخص','Summary copied');
+  }catch{
+   output.focus();
+   output.select();
+   feedback.textContent=t('حُدد النص. استخدم أمر النسخ على جهازك.','Text selected. Use your device’s Copy command.');
+  }
+ };
+ if(canShare)$('#share-order-summary').onclick=async()=>{
+  try{await navigator.share({title,text})}
+  catch(error){
+   if(error.name!=='AbortError')feedback.textContent=t('تعذّرت المشاركة من الجهاز. يمكنك نسخ النص أو فتح واتساب.','Device sharing was unavailable. You can copy the text or open WhatsApp.');
+  }
+ };
+}
 const selectedOrderIds=new Set();
 function confirmOrderAction(orders,action){
  const deleting=action==='delete';
@@ -497,6 +555,7 @@ function bindOrderActions(orders){
  const selectAll=$('#select-visible-orders');
  const deleteSelected=$('#delete-selected-orders');
  const cancelSelected=$('#cancel-selected-orders');
+ const shareSelected=$('#summarize-selected-orders');
  const countLabel=$('#selected-orders-count');
  const visible=new Set(inputs.map(input=>Number(input.value)));
  for(const id of selectedOrderIds)if(!visible.has(id))selectedOrderIds.delete(id);
@@ -508,6 +567,7 @@ function bindOrderActions(orders){
   selectAll.checked=count===inputs.length;
   selectAll.indeterminate=count>0&&count<inputs.length;
   deleteSelected.disabled=count===0;
+  shareSelected.disabled=count===0;
   if(cancelSelected)cancelSelected.disabled=count===0;
   countLabel.textContent=count+' '+t('محدد','selected');
  };
@@ -524,6 +584,7 @@ function bindOrderActions(orders){
   };
   deleteSelected.onclick=()=>confirmOrderAction(selected(),'delete');
   if(cancelSelected)cancelSelected.onclick=()=>confirmOrderAction(selected(),'cancel');
+  shareSelected.onclick=()=>showOrderSummary(selected());
  }
  $$('[data-delete-order]').forEach(button=>button.onclick=()=>{
   const order=orders.find(row=>row.id===Number(button.dataset.deleteOrder));
@@ -569,6 +630,7 @@ if(view==='orders'||view==='cancelled-orders'){
  if(list.length)html+=`<div class="order-bulk-controls">
   <label><input id="select-visible-orders" type="checkbox"> ${t('تحديد الطلبات المعروضة','Select visible orders')}</label>
   <span id="selected-orders-count" aria-live="polite"></span>
+  <button id="summarize-selected-orders" type="button" disabled>${t('مشاركة ملخص الطلبات','Share order summary')}</button>
   ${cancelled?'':`<button id="cancel-selected-orders" type="button" disabled>${t('إلغاء المحدد','Cancel selected')}</button>`}
   <button id="delete-selected-orders" class="order-delete" type="button" disabled>${t('حذف المحدد','Delete selected')}</button>
  </div>`;
@@ -577,7 +639,7 @@ if(view==='orders'||view==='cancelled-orders'){
  html+=list.length?`<div class="table-wrap order-table-wrap"><table class="order-table">
   <thead><tr>${headings.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
   <tbody>${list.map(order=>{
-   const delivery=order.delivery_method==='home'?t('توصيل للمنزل','Home delivery'):order.delivery_method==='office'?t('استلام من مكتب التوصيل','Delivery-office pickup'):t('طريقة التوصيل غير محددة','Delivery not specified');
+   const delivery=orderDeliveryLabel(order.delivery_method);
    const cells=[
     `<label class="order-select"><input type="checkbox" data-select-order value="${order.id}" aria-label="${t('تحديد طلب','Select order')} #${order.id}"> #${order.id}</label>${isNewOrder(order)?` <span class="new-order-badge"><span aria-hidden="true">●</span> ${t('جديد','New')}</span>`:''}<small><bdi>${esc(omanTimestamp(order.created))}</bdi></small>`,
     `${esc(order.customer)}<small>${esc(order.phone)}</small><small>${delivery}${order.delivery_method?' · Geenakum / جيناكم':''}</small><small>${esc(wilayatName(order.wilayat))}</small><small>${esc(order.address)}</small>`,
