@@ -468,13 +468,19 @@ function orderSummaryText(orders){
  const ltr=value=>rtl?'\u2066'+value+'\u2069':value;
  const line=value=>rtl?'\u200f'+value+'\u200f':value;
  const unknown=t('غير محددة','Not specified');
- return orders.map(order=>[
+ const blocks=orders.map(order=>[
   ltr('#'+order.id),
   t('الهاتف','Phone')+' · '+(order.phone?ltr(order.phone.replace(/\s+/g,' ')):unknown),
   t('الولاية','Wilayat')+' · '+(wilayatName(order.wilayat)||unknown),
   t('التوصيل','Delivery')+' · '+orderDeliveryLabel(order.delivery_method),
   t('الدفع','Payment')+' · '+orderPaymentSummary(order),
- ].map(line).join('\n')).join('\n\n');
+ ].map(line).join('\n'));
+ const deliveryTotal=orders.reduce((sum,order)=>sum+(order.delivery_fee??0),0);
+ const totalLabel=orders.some(order=>order.delivery_fee==null)
+  ?t('إجمالي رسوم التوصيل المسجلة','Total recorded delivery fees')
+  :t('إجمالي رسوم التوصيل','Total delivery fees');
+ blocks.push(line(totalLabel+' · '+price(deliveryTotal)));
+ return blocks.join('\n\n');
 }
 function showOrderSummary(orders){
  const text=orderSummaryText(orders);
