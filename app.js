@@ -87,8 +87,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy
 const whatsappTemplateKeys=['brand','order_id','customer','phone','items','totals','delivery','payment'];
 function defaultWhatsappTemplate(language){
  return language==='ar'
-  ? '*طلب {{order_id}} | {{brand}}*\nالاسم: {{customer}}\n{{phone}}\n\n*المنتجات المطلوبة — قائمة تجهيز الطلب*\n{{items}}\n\n{{totals}}\n\n{{delivery}}\n\n*بيانات الدفع*\n{{payment}}\n\nيرجى تأكيد المبلغ النهائي والتوصيل لتجهيز الطلب. سأحوّل المبلغ وأرسل إثبات التحويل هنا في واتساب. الطلب غير مدفوع حتى التحقق من استلام المبلغ.'
-  : '*{{brand}} | Order {{order_id}}*\nName: {{customer}}\n{{phone}}\n\n*Ordered products — packing list*\n{{items}}\n\n{{totals}}\n\n{{delivery}}\n\n*Payment details*\n{{payment}}\n\nPlease confirm delivery and the final amount so my order can be prepared. I will transfer and share evidence of payment here in WhatsApp. This order remains unpaid until receipt is verified.';
+  ? '*طلب {{order_id}} | {{brand}}*\n\nالاسم: {{customer}}\n{{phone}}\n\n*المنتجات المطلوبة — قائمة تجهيز الطلب*\n\n{{items}}\n\n*ملخص المبالغ*\n\n{{totals}}\n\n*بيانات التوصيل*\n\n{{delivery}}\n\n*بيانات الدفع*\n\n{{payment}}\n\nيرجى تأكيد المبلغ النهائي والتوصيل لتجهيز الطلب. سأحوّل المبلغ وأرسل إثبات التحويل هنا في واتساب. الطلب غير مدفوع حتى التحقق من استلام المبلغ.'
+  : '*{{brand}} | Order {{order_id}}*\n\nName: {{customer}}\n{{phone}}\n\n*Ordered products — packing list*\n\n{{items}}\n\n*Order totals*\n\n{{totals}}\n\n*Delivery details*\n\n{{delivery}}\n\n*Payment details*\n\n{{payment}}\n\nPlease confirm delivery and the final amount so my order can be prepared. I will transfer and share evidence of payment here in WhatsApp. This order remains unpaid until receipt is verified.';
 }
 function removeOldDeliveryPromotion(template){
  return template.replace(/^[ \t]*\{\{\s*delivery_promotion\s*\}\}[ \t]*\r?\n(?:\r?\n)?/gm,'')
@@ -135,14 +135,18 @@ function whatsappOrderMessage(order,paymentSettings){
  const items=[];
  for(const [index,item] of (order.lines||[]).entries()){
   const name=(lang==='en'&&item.name_en&&item.name_en!==item.name?item.name_en+' / '+item.name:item.name)+(item.option_label?' — '+item.option_label:'');
-  items.push(ltr((index+1)+'.')+' '+name+(item.product_id?' '+ltr('[#'+item.product_id+']'):''),
-   '   '+t('الكمية','Quantity')+': '+item.quantity+' | '+t('سعر الوحدة','Unit price')+': '+price(item.price)+' | '+t('الإجمالي','Line total')+': '+price(item.price*item.quantity));
+  items.push([
+   ltr((index+1)+'.')+' '+name+(item.product_id?' '+ltr('[#'+item.product_id+']'):''),
+   t('الكمية','Quantity')+': '+item.quantity,
+   t('سعر الوحدة','Unit price')+': '+price(item.price),
+   t('إجمالي الصنف','Line total')+': '+price(item.price*item.quantity),
+  ].join('\n'));
  }
- const totals=[t('إجمالي عدد القطع','Total units')+': '+(order.lines||[]).reduce((sum,item)=>sum+item.quantity,0),
+ const totals=[t('إجمالي عدد القطع','Total units')+': '+(order.lines||[]).reduce((sum,item)=>sum+item.quantity,0),'',
   t('مجموع المنتجات قبل الخصم','Product subtotal before discount')+': '+price(order.subtotal??order.total),
-  ...(order.discount?[t('رمز الخصم','Promo code')+': '+ltr(order.promo_code),t('الخصم','Discount')+': '+ltr('-')+price(order.discount)]:[]),
-  '*'+t('مجموع المنتجات بعد الخصم','Product total after discount')+': '+price(order.total),
-  t('رسوم التوصيل','Delivery fee')+': '+price(order.delivery_fee),
+  ...(order.discount?[t('رمز الخصم','Promo code')+': '+ltr(order.promo_code),t('الخصم','Discount')+': '+price(order.discount).replace(/^\S+/,amount=>ltr('−'+amount)),'']:[]),
+  t('مجموع المنتجات بعد الخصم','Product total after discount')+': '+price(order.total),
+  t('رسوم التوصيل','Delivery fee')+': '+price(order.delivery_fee),'',
   '*'+t('الإجمالي شامل التوصيل','Total including delivery')+': '+price(order.total_due)+'*'];
  const delivery=[
   '*'+t('التوصيل داخل سلطنة عُمان فقط.','Delivery is available only within Oman.')+'*',
@@ -159,11 +163,14 @@ function whatsappOrderMessage(order,paymentSettings){
  const fields={
   brand:ltr('Little Marvels'),order_id:ltr('#'+order.id),customer:order.customer,
   phone:order.phone?t('رقم الهاتف','Phone')+': '+ltr(order.phone):'',
-  items:items.join('\n'),totals:totals.join('\n'),delivery:delivery.join('\n'),
+  items:items.join('\n\n'),totals:totals.join('\n'),delivery:delivery.join('\n'),
   payment:payment.join('\n'),
  };
  const template=removeOldDeliveryPromotion(paymentSettings['whatsapp_template_'+lang]||'')||defaultWhatsappTemplate(lang);
- const message=template.replace(/\{\{\s*([a-z_]+)\s*\}\}/g,(token,key)=>Object.hasOwn(fields,key)?fields[key]:token);
+ const message=template
+  .replace(/^[ \t]*(\{\{[ \t]*(?:items|totals|delivery|payment)[ \t]*\}\})[ \t]*$/gm,'\n$1\n')
+  .replace(/\{\{\s*([a-z_]+)\s*\}\}/g,(token,key)=>Object.hasOwn(fields,key)?fields[key]:token)
+  .replace(/(?:\r?\n[ \t]*){3,}/g,'\n\n').trim();
  // Anchor every Arabic paragraph in RTL, including headings and address lines
  // that start with English text. The final mark anchors trailing punctuation.
  return message.split(/\r?\n/).map(line=>lang==='ar'&&line.trim()?'\u200f'+line+'\u200f':line).join('\n');
