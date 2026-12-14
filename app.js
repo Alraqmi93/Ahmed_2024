@@ -1,5 +1,5 @@
 let lang=localStorage.getItem('language')||'ar', products=[],settings={},cart=JSON.parse(localStorage.getItem('cart')||'[]'),selectedCategories=new Set(),adminData=null,view='inventory',orderFilter='all';
-let activePhotoUpload=false;
+let activePhotoUpload=false, offersOnly=false;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),t=(ar,en)=>lang==='ar'?ar:en,price=n=>(n/1000).toFixed(3)+' '+t('ر.ع.','OMR');
 const seedNames=['My Arabic Alphabet','My Little Animal World','Bedtime Stories','My First Words','Think & Play','Silicone Stacking Rings'];
 const pname=p=>lang==='en'?(p.name_en||seedNames[p.id-1]||p.name):p.name;
@@ -30,7 +30,7 @@ const languageButton=$('#language');languageButton.onclick=()=>{lang=lang==='ar'
 const arOriginal=new Map();
 const translations={'#clear-search':'Clear','#clear-filters':'Clear filters','.category-filter-help':'Categories: select more than one. Matches any selected category; age and search narrow the results.','.floating-tag':'Made for little discoveries ♡','.announcement':'✦ Delivery within Oman · See available options and fees at checkout ✦','nav a[data-nav="collection"]':'Shop collection','nav a[data-nav="ages"]':'Shop by age','#admin-open':'Manage shop','.hero-copy .eyebrow':'LITTLE CURIOSITIES. ENDLESS POSSIBILITIES.','.hero-copy h1':'Little stories,<br><em>big worlds.</em>','.hero-copy>p':'Arabic and English books and thoughtful play.<br>For growing imaginations and everyday discoveries.','.hero-copy .button':'Explore their world <span>→</span>','.hero-note':'✧ Little moments of learning. Memories that stay.','.benefits':'<span>✧ Chosen for every little stage</span><span>◉ Arabic & English books</span><span>♡ From our family to yours</span>','.age-section .eyebrow':'EVERY STAGE HAS A STORY','.age-section h2':'Find their next little discovery','.age-options':'<button data-age="0–1">First discoveries <b>Ages 0–1 ↗</b></button><button data-age="1–2">Little steps <b>Ages 1–2 ↗</b></button><button data-age="2–3">Growing curiosity <b>Ages 2–3 ↗</b></button><button data-age="3–5">Learn & play <b>Ages 3–5 ↗</b></button><button data-age="5–8">Little adventurers <b>Ages 5–8 ↗</b></button>','#collection .eyebrow':'SMALL THINGS. MEANINGFUL DISCOVERIES.','#collection h2':'Made for moments together','.filters .tabs':'<button class="active" data-category="all">All discoveries</button><button data-category="books">Books</button><button data-category="fabric-books">Fabric books</button><button data-category="board-books">Board books</button><button data-category="cards">Cards</button><button data-category="hardcover-books">Hardcover books</button><button data-category="english">English</button><button data-category="toys">Toys</button>','.demo-note':'Prices are in OMR. Choose home delivery or office pickup at checkout. Products marked unavailable cannot be ordered.','.story .eyebrow':'MORE THAN A BOOK OR A TOY','.story h2':'A little space for their big dreams.','.story p':'The best learning starts with curiosity, and time spent together.','.story a':'Start your story →','footer p':'Read. Play. Grow together.','footer>span':'Sultanate of Oman · OMR'};
 function translate(){document.title=t('Little Marvels | lil.Marvels | حكاية صغيرة، عالم كبير','Little Marvels | lil.Marvels | Little stories, big worlds');document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';for(const [s,en] of Object.entries(translations)){const el=$(s);if(!arOriginal.has(s))arOriginal.set(s,el.innerHTML);el.innerHTML=lang==='en'?en:arOriginal.get(s)}$('#language').dataset.currentLanguage=lang;$('#language').setAttribute('aria-label',lang==='ar'?'Switch to English':'التبديل إلى العربية');$('#language').title=lang==='ar'?'Switch to English':'التبديل إلى العربية';$('#search').placeholder=t('ابحث عن حكاية أو لعبة…','Find a story or a toy…');$('#search').ariaLabel=t('البحث','Search');$('#age-filter').ariaLabel=t('العمر','Age');$('#age-filter option').textContent=t('كل الأعمار','All ages');$('#cart-open').innerHTML=t('حقيبة التسوّق','Shopping bag')+' <b id="cart-count">0</b>';bindFilters();updateCount()}
-function bindFilters(){$$('[data-category]').forEach(b=>{const key=b.dataset.category,selected=key==='all'?selectedCategories.size===0:selectedCategories.has(key);b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));b.onclick=()=>{if(key==='all')selectedCategories.clear();else if(selectedCategories.has(key))selectedCategories.delete(key);else selectedCategories.add(key);render();bindFilters()}});$$('[data-age]').forEach(b=>b.onclick=()=>{$('#age-filter').value=b.dataset.age;render();$('#collection').scrollIntoView()})}
+function bindFilters(){$$('[data-category]').forEach(b=>{const key=b.dataset.category,selected=key==='all'?selectedCategories.size===0&&!offersOnly:selectedCategories.has(key);b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));b.onclick=()=>{if(key==='all'){selectedCategories.clear();offersOnly=false}else if(selectedCategories.has(key))selectedCategories.delete(key);else selectedCategories.add(key);render();bindFilters()}});$$('[data-age]').forEach(b=>b.onclick=()=>{$('#age-filter').value=b.dataset.age;render();$('#collection').scrollIntoView()})}
 $('#search').oninput=render;
 $('#age-filter').onchange=render;
 $('#clear-search').onclick=()=>{
@@ -41,6 +41,7 @@ $('#clear-search').onclick=()=>{
 };
 $('#clear-filters').onclick=()=>{
  selectedCategories.clear();
+ offersOnly=false;
  $('#age-filter').value='all';
  bindFilters();
  render();
@@ -52,6 +53,34 @@ const omanDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Muscat',year:'num
 function offerPrice(product,regular){
  const offer=product.offer_price;
  return offer!=null&&offer<regular&&(!product.offer_until||product.offer_until>=omanDate.format(new Date()))?offer:null;
+}
+function hasProductOffer(product){
+ const options=optionsFor(product);
+ return options.length
+  ? options.some(option=>offerPrice(product,option.price??product.price)!==null)
+  : offerPrice(product,product.price)!==null;
+}
+function renderOfferFilter(hasOffers){
+ let button=$('#offer-filter');
+ if(!hasOffers){
+  if(offersOnly){offersOnly=false;bindFilters()}
+  button?.remove();
+  return;
+ }
+ if(!button){
+  button=document.createElement('button');
+  button.id='offer-filter';
+  button.type='button';
+  button.onclick=()=>{
+   offersOnly=!offersOnly;
+   bindFilters();
+   render();
+  };
+  $('.filters .tabs').append(button);
+ }
+ button.textContent=t('عرض','Offer');
+ button.classList.toggle('active',offersOnly);
+ button.setAttribute('aria-pressed',String(offersOnly));
 }
 function storefrontPrice(product,regular){
  const offer=offerPrice(product,regular);
@@ -67,7 +96,14 @@ function renderQuickCart(){
  bar.innerHTML=`<div class="quick-cart-summary"><strong>${t('في حقيبتك: ','In your cart: ')}${count} ${t('قطعة','items')}</strong><span>${t('مجموع المنتجات','Product subtotal')}: ${price(total)}</span></div><button type="button" id="quick-view-cart">${t('عرض الحقيبة','View cart')}</button><button type="button" id="quick-checkout">${t('إتمام الطلب','Checkout')} ←</button>`;
  $('#quick-view-cart').onclick=showCart;$('#quick-checkout').onclick=checkout;
 }
-function render(){if(productRoute){renderProductPage();updateCount();return}const q=$('#search').value.trim().toLowerCase(),age=$('#age-filter').value;const list=products.filter(p=>(selectedCategories.size===0||productCategories(p).some(key=>selectedCategories.has(key)))&&(age==='all'||productAges(p).includes(age))&&(p.name+' '+pname(p)+' '+p.description+' '+productCategories(p).map(categoryLabel).join(' ')).toLowerCase().includes(q));$('#result-count').textContent=list.length+' '+t('اكتشافات صغيرة','little discoveries');$('#products').innerHTML=list.length?list.map(p=>`<article class="product-card"><a class="product-image" href="/products/${p.id}" data-detail="${p.id}" aria-label="${esc(pname(p))}"><span class="badge">${esc(ageLabel(p))}</span>${p.image_url?`<img class="product-photo" src="${esc(p.image_url)}" alt="${esc(pname(p))}" loading="lazy">`:`<div class="mini-book"><strong>${esc(p.emoji)}</strong><small>${esc(pname(p))}</small></div>`}</a><div class="product-meta"><span>${categoryLabel(p.category)}</span><span>${esc(p.language)}</span></div><h3><a href="/products/${p.id}">${esc(pname(p))}</a></h3>${p.stock?'':`<p class="stock-note">${t('غير متوفر حالياً','Currently unavailable')}</p>`}<div class="product-bottom"><strong>${optionsFor(p).length?t('من ','From '):''}${storefrontPrice(p,displayPrice(p))}</strong><button class="add" data-add="${p.id}" ${p.stock<1?'disabled':''} aria-label="${t('أضف إلى الحقيبة','Add to bag')}">${p.stock?'+':'–'}</button></div></article>`).join(''):`<p class="empty">${t('لم نجد منتجات مطابقة','No matching discoveries yet.')}</p>`;$$('[data-add]').forEach(b=>b.onclick=()=>add(+b.dataset.add));updateCount()}
+function render(){
+ if(productRoute){renderProductPage();updateCount();return}
+ const offers=new Set(products.filter(hasProductOffer));
+ renderOfferFilter(offers.size>0);
+ const q=$('#search').value.trim().toLowerCase(),age=$('#age-filter').value;
+ const list=products.filter(p=>(!offersOnly||offers.has(p))&&(selectedCategories.size===0||productCategories(p).some(key=>selectedCategories.has(key)))&&(age==='all'||productAges(p).includes(age))&&(p.name+' '+pname(p)+' '+p.description+' '+productCategories(p).map(categoryLabel).join(' ')).toLowerCase().includes(q))
+  .sort((a,b)=>Number(offers.has(b))-Number(offers.has(a)));
+ $('#result-count').textContent=list.length+' '+t('اكتشافات صغيرة','little discoveries');$('#products').innerHTML=list.length?list.map(p=>`<article class="product-card"><a class="product-image" href="/products/${p.id}" data-detail="${p.id}" aria-label="${esc(pname(p))}"><span class="badge">${esc(ageLabel(p))}</span>${p.image_url?`<img class="product-photo" src="${esc(p.image_url)}" alt="${esc(pname(p))}" loading="lazy">`:`<div class="mini-book"><strong>${esc(p.emoji)}</strong><small>${esc(pname(p))}</small></div>`}</a><div class="product-meta"><span>${categoryLabel(p.category)}</span><span>${esc(p.language)}</span></div><h3><a href="/products/${p.id}">${esc(pname(p))}</a></h3>${p.stock?'':`<p class="stock-note">${t('غير متوفر حالياً','Currently unavailable')}</p>`}<div class="product-bottom"><strong>${optionsFor(p).length?t('من ','From '):''}${storefrontPrice(p,displayPrice(p))}${offers.has(p)&&offerPrice(p,displayPrice(p))===null?` <span class="offer-label">${t('عرض على خيارات محددة','Offer on select options')}</span>`:''}</strong><button class="add" data-add="${p.id}" ${p.stock<1?'disabled':''} aria-label="${t('أضف إلى الحقيبة','Add to bag')}">${p.stock?'+':'–'}</button></div></article>`).join(''):`<p class="empty">${t('لم نجد منتجات مطابقة','No matching discoveries yet.')}</p>`;$$('[data-add]').forEach(b=>b.onclick=()=>add(+b.dataset.add));updateCount()}
 function add(id,quantity=1,optionId=null){const p=products.find(p=>p.id===id);if(!p||!Number.isInteger(quantity)||quantity<1)return;if(optionsFor(p).length&&!optionId){detail(id);return}const option=optionsFor(p).find(o=>o.id===optionId);if(optionId&&!option)return;const line=cart.find(l=>l.id===id&&(l.option_id||null)===(optionId||null));if((line?.quantity||0)+quantity>Math.min(option?.stock??p.stock,100))return toast(t('الكمية المطلوبة تتجاوز المخزون المتوفر','The requested quantity exceeds available stock'));if(line)line.quantity+=quantity;else cart.push({id,quantity,...(optionId?{option_id:optionId}:{})});updateCount();toast(t('أُضيف إلى الحقيبة ♡','Added to your bag ♡'))}
 function detail(id){location.href='/products/'+id}
 function renderProductPage(){
