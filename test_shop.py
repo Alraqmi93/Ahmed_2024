@@ -224,6 +224,46 @@ class ShopTest(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError):self.call('/api/admin')
 
 
+    def test_unpaid_order_expiry_returns_stock_and_keeps_order_numbers(self):
+        from contextlib import closing
+        import sqlite3
+        from order_expiry import expire_unpaid_orders, next_order_id
+        self.call('/api/login',{'password':self.password})
+        self.call('/api/admin/settings',{'transfer_phone':'90000000'})
+        product=max(self.call('/api/products'),key=lambda row:row['stock'])
+        customer=dict(customer='Expiry test',phone='90000001',address='Test',
+                      delivery_method='home',wilayat='مسقط',items=[{'id':product['id'],'quantity':1}])
+        ids=[self.call('/api/orders',customer)['id'] for _ in range(6)]
+        fresh,paid,cancelled,reopened,confirmed,new=ids
+        for oid,status in [(paid,'paid'),(cancelled,'cancelled'),(reopened,'paid'),
+                           (reopened,'confirmed'),(confirmed,'confirmed')]:
+            self.call('/api/admin/status',{'id':oid,'status':status})
+        def stock():
+            return next(row for row in self.call('/api/products') if row['id']==product['id'])['stock']
+        before=stock()
+        with closing(sqlite3.connect(Path(self.tmp.name)/'shop.sqlite3')) as db:
+            db.row_factory=sqlite3.Row
+            db.execute('PRAGMA foreign_keys=ON')
+            with db:
+                db.executemany("UPDATE orders SET created=datetime('now','-25 hours') WHERE id=?",
+                               [(oid,) for oid in ids[1:]])
+                db.execute("INSERT INTO adjustments(kind,category,amount,incurred_on,order_id) VALUES('expense','test',1,date('now'),?)",(new,))
+            with db:
+                expire_unpaid_orders(db)
+            with db:
+                expire_unpaid_orders(db)
+            self.assertEqual(db.execute('SELECT count(*) FROM lines WHERE order_id IN (?,?)',(confirmed,new)).fetchone()[0],0)
+            self.assertIsNone(db.execute("SELECT order_id FROM adjustments WHERE category='test' AND amount=1").fetchone()[0])
+            with db:
+                db.execute('DELETE FROM adjustments WHERE category=? AND amount=1',('test',))
+                self.assertGreater(next_order_id(db),new)
+        remaining={row['id'] for row in self.call('/api/admin')['orders']}
+        self.assertTrue({fresh,paid,cancelled,reopened}<=remaining)
+        self.assertFalse({confirmed,new}&remaining)
+        self.assertEqual(stock(),before+2)
+        for oid in (fresh,paid,reopened):
+            self.call('/api/admin/status',{'id':oid,'status':'cancelled'})
+
     def test_order_edit_previews_applies_and_removes_promo(self):
         self.call('/api/login',{'password':self.password})
         self.call('/api/admin/settings',{'transfer_phone':'90000000'})

@@ -10,6 +10,7 @@ from decimal import Decimal, InvalidOperation
 from datetime import date
 from delivery import GOVERNORATES, STANDARD_DELIVERY_FEES, WILAYAT_FEES, delivery_fee
 from order_edit import edit_order
+from order_expiry import init_order_expiry, next_order_id, start_order_expiry
 from product_offers import active_offer, oman_today, save_offer, unit_price as selling_price
 from product_photos import MAX_BODY, UPLOAD_PATTERN, save_uploads, valid_image_url
 from product_categories import normalize_categories,stored_categories
@@ -148,6 +149,7 @@ def init():
             group_little_explorer(c)
             group_mom_hug_books(c)
             group_first_words_books(c)
+        init_order_expiry(c)
         clear_owner_test_orders_and_promos(c)
 
 PRICE_CHARACTERS = str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٫,', '01234567890123456789..')
@@ -356,7 +358,8 @@ class Handler(BaseHTTPRequestHandler):
                     if path=='/api/promos/quote':return self.send(200,{'subtotal':subtotal,'discount':discount,'total':total,'promo_code':promo_code})
                     allocations=allocate_discount([price*q for p,q,option,price in lines],discount)
                     token=secrets.token_urlsafe(32)
-                    oid=c.execute('INSERT INTO orders(customer,phone,address,total,cost,payment_token) VALUES(?,?,?,?,?,?)',(customer,phone,address,total,cost,token)).lastrowid
+                    oid=next_order_id(c)
+                    c.execute('INSERT INTO orders(id,customer,phone,address,total,cost,payment_token) VALUES(?,?,?,?,?,?,?)',(oid,customer,phone,address,total,cost,token))
                     c.execute('UPDATE orders SET delivery_method=?,delivery_fee=?,wilayat=?,subtotal=?,discount=?,promo_code=? WHERE id=?',(delivery,fee,wilayat,subtotal,discount,promo_code,oid))
                     c.execute('UPDATE orders SET cost_known=? WHERE id=?',(int(all(p['cost_known'] for p,q,option,price in lines)),oid))
                     for line_index,(p,q,option,unit_price) in enumerate(lines):
@@ -523,7 +526,7 @@ class Handler(BaseHTTPRequestHandler):
                     if old['status']=='cancelled' and status!='cancelled': raise ValueError('أنشئ طلباً جديداً بعد الإلغاء')
                     if status=='cancelled' and old['status']!='cancelled':
                         for line in c.execute('SELECT * FROM lines WHERE order_id=?',(oid,)).fetchall():adjust_stock(c,line['product_id'],line['option_id'],line['quantity'],restock=True)
-                    c.execute('UPDATE orders SET status=?,edit_version=edit_version+1 WHERE id=?',(status,oid))
+                    c.execute('UPDATE orders SET status=?,ever_paid=MAX(ever_paid,?),edit_version=edit_version+1 WHERE id=?',(status,int(status in ('paid','completed')),oid))
                     if status=='completed' and old['status']!='completed':
                         c.execute('UPDATE orders SET completed_at=COALESCE(completed_at,CURRENT_TIMESTAMP) WHERE id=?',(oid,))
                 else: return self.send(404,{'error':'Not found'})
@@ -542,4 +545,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__=='__main__':
     init()
+    start_order_expiry(db)
     ThreadingHTTPServer((os.environ.get('HOST','127.0.0.1'),int(os.environ.get('PORT','8000'))),Handler).serve_forever()

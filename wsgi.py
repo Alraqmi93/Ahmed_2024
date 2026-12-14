@@ -12,6 +12,7 @@ if not server.PASSWORD:
 
 server.init()
 start_alerts(server.db)
+server.start_order_expiry(server.db)
 
 
 class Request(server.Handler):

@@ -47,3 +47,31 @@ body{background:var(--cream);color:var(--ink)}button{border-radius:10px}button:h
 .offer-label { border-radius: .35em; padding: .12em .45em; color: #764c13; background: #ffe7b1; font-size: .72em; font-weight: 700; }
 .product-offer-fields { grid-column: 1 / -1; min-width: 0; }
 .product-offer-fields p { margin-block-end: 0; }
+
+.order-controls { flex-wrap: wrap; gap: .75rem 1.25rem; }
+.order-controls input { display: block; }
+.new-order-count, .new-order-badge { display: inline-block; margin-inline-start: .4em; padding: .16em .5em; border-radius: 1em; background: #ffe7b1; color: #663e0e; font-size: .85em; font-weight: 700; white-space: nowrap; }
+
+#admin.admin-orders-wide { max-width: none; padding-inline: clamp(12px, 2.2vw, 38px); }
+.order-table-wrap { overflow: visible; }
+.order-table { table-layout: fixed; white-space: normal; }
+.order-table th, .order-table td { padding: .75rem clamp(.55rem, 1vw, 1.2rem); vertical-align: top; }
+.order-table th:nth-child(1) { width: 10%; }
+.order-table th:nth-child(2) { width: 21%; }
+.order-table th:nth-child(3) { width: 28%; }
+.order-table th:nth-child(4) { width: 15%; }
+.order-table th:nth-child(5) { width: 11%; }
+.order-table th:nth-child(6) { width: 15%; }
+.order-cell { min-width: 0; overflow-wrap: anywhere; line-height: 1.55; }
+.order-actions { display: grid; gap: .4rem; justify-items: start; }
+.order-actions button, .order-actions select { max-width: 100%; font-size: inherit; }
+.order-actions select { width: 100%; min-width: 0; padding: .5rem; }
+@media (max-width: 760px) {
+ .order-table, .order-table tbody, .order-table tr { display: block; }
+ .order-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+ .order-table { background: transparent; }
+ .order-table tr { background: white; border: 1px solid var(--line); border-radius: .6rem; margin-block-end: .8rem; }
+ .order-table td { display: grid; grid-template-columns: minmax(5.5rem, 28%) minmax(0, 1fr); gap: .65rem; padding: .55rem .65rem; }
+ .order-table td::before { content: attr(data-label); font-weight: 700; overflow-wrap: anywhere; }
+ .order-table td:last-child { border-bottom: 0; }
+}
