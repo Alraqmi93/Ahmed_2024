@@ -441,6 +441,24 @@ function customerHistory(customer){
 }
 const isNewOrder=order=>order.status==='new'&&order.edit_version===0;
 const isUnpaidOrder=order=>['new','confirmed'].includes(order.status);
+async function deleteOrder(order,button){
+ const permanent=t(`هل تريد حذف الطلب #${order.id} نهائياً؟`,`Permanently delete order #${order.id}?`);
+ const stockNote=isUnpaidOrder(order)&&!order.ever_paid
+  ?t('ستعود الكميات المحجوزة إلى المخزون.','Reserved items will return to stock.')
+  :order.status!=='cancelled'&&order.ever_paid?t('سيُزال الطلب من سجل المبيعات، وتبقى الكميات مخصومة من المخزون.','The order will be removed from sales records. Its items will remain deducted from stock.'):'';
+ if(!confirm([permanent,stockNote].filter(Boolean).join('\n\n')))return;
+ button.disabled=true;
+ try{
+  await api('/api/admin/order-delete',{id:order.id,version:order.edit_version});
+  toast(t('تم حذف الطلب','Order deleted'));
+  await refresh();
+ }catch(error){
+  toast(error.message);
+ }finally{
+  button.disabled=false;
+ }
+}
+
 function orderMatches(order,cancelled,filter,query){
  if((order.status==='cancelled')!==cancelled)return false;
  if(![order.id,order.customer,order.phone].some(value=>String(value??'').toLowerCase().includes(query)))return false;
@@ -488,7 +506,10 @@ if(view==='orders'||view==='cancelled-orders'){
     order.lines.map(line=>`${esc(line.name)}${line.option_label?' — '+esc(line.option_label):''} × ${line.quantity}`).join('<br>'),
     `${price(order.total)}${order.delivery_fee!=null?`<small>${t('رسوم التوصيل','Delivery fee')}: ${price(order.delivery_fee)}<br>${t('الإجمالي شامل التوصيل','Total including delivery')}: ${price(order.total+order.delivery_fee)}</small>`:''}${order.discount?`<small>${t('خصم','Discount')}: ${price(order.discount)} · ${esc(order.promo_code)}</small>`:''}${order.cost_known?'':`<small class="low">${t('تكلفة غير معروفة: الربح غير محسوب','Unknown cost: profit excluded')}</small>`}`,
     `${order.whatsapp_opened_at?t('ضغط متابعة واتساب','Clicked WhatsApp'):t('وصل للدفع','Reached checkout')}<small><bdi>${esc(omanTimestamp(order.whatsapp_opened_at))}</bdi></small>`,
-    cancelled?statuses().cancelled:`<div class="order-actions"><button type="button" data-edit-order="${order.id}">${t('تعديل الطلب','Edit order')}</button><select data-status="${order.id}" aria-label="${t('حالة الطلب','Order status')} #${order.id}">${Object.entries(statuses()).map(([key,label])=>`<option value="${key}" ${order.status===key?'selected':''}>${label}</option>`).join('')}</select></div>`,
+    `<div class="order-actions">
+     ${cancelled?statuses().cancelled:`<button type="button" data-edit-order="${order.id}">${t('تعديل الطلب','Edit order')}</button><select data-status="${order.id}" aria-label="${t('حالة الطلب','Order status')} #${order.id}">${Object.entries(statuses()).map(([key,label])=>`<option value="${key}" ${order.status===key?'selected':''}>${label}</option>`).join('')}</select>`}
+     <button class="order-delete" type="button" data-delete-order="${order.id}">${t('حذف الطلب','Delete order')}</button>
+    </div>`,
    ];
    return `<tr>${cells.map((cell,index)=>`<td data-label="${esc(headings[index])}"><div class="order-cell">${cell}</div></td>`).join('')}</tr>`;
   }).join('')}</tbody>
@@ -500,7 +521,7 @@ if(view==='analysis'){html='<section id="sales-insights"></section>'}
 if(view==='expenses'){html=`<p>${t('جارٍ تحميل التكاليف…','Loading costs…')}</p>`}
 if(view==='settings'){html=`<h2>${t('إعدادات التحويل والدفع','Transfer & payment settings')}</h2><p class="notice">${t('عدّل البيانات هنا واضغط حفظ. يظهر التحويل برقم الهاتف أولاً، ثم الحساب البنكي. تُعرض هذه البيانات للعملاء ولا يتم خصم مبالغ تلقائياً.','Edit the details below and save. Phone transfer appears first, followed by bank transfer. Customers see these details; no automatic charges are made.')}</p><form id="bank-form">${[['whatsapp_number',t('رقم واتساب المتجر مع رمز الدولة (مثال: 96899192820)','Shop WhatsApp number with country code (e.g. 96899192820)')],['transfer_phone',t('رقم هاتف التحويل — الخيار الأول','Transfer phone number — first option')],['bank_name',t('اسم البنك','Bank name')],['bank_holder',t('اسم صاحب الحساب','Account holder')],['bank_account',t('رقم الحساب','Account number')],['bank_iban','IBAN'],['bank_swift',t('رمز SWIFT','SWIFT code')]].map(([k,v])=>`<label>${v}<input name="${k}" value="${esc(settings[k]||'')}" maxlength="200" dir="ltr" ${['transfer_phone','whatsapp_number'].includes(k)?'type="tel"':''}></label>`).join('')}${whatsappTemplateEditor()}<button type="submit">${t('حفظ إعدادات الدفع','Save payment settings')}</button></form><h3>${t('معاينة ما يظهر للعميل','Customer payment preview')}</h3>${bankInfo()}<p>${t('الدفع بالبطاقة يتطلب تكامل مزود دفع وحساب تاجر.','Card payments require a payment provider integration and a merchant account.')}</p>`}
 
-$('#admin-content').innerHTML=html;$$('[data-edit-order]').forEach(button=>button.onclick=()=>orderEditForm(a.orders.find(order=>order.id===+button.dataset.editOrder)));if(view==='customers')bindCustomers();if(view==='promos')bindPromos();if(view==='inventory')bindInventory();if($('#order-filter'))$('#order-filter').onchange=e=>{orderFilter=e.target.value;renderAdmin()};if($('#order-search'))$('#order-search').oninput=e=>{
+$('#admin-content').innerHTML=html;$$('[data-edit-order]').forEach(button=>button.onclick=()=>orderEditForm(a.orders.find(order=>order.id===+button.dataset.editOrder)));$$('[data-delete-order]').forEach(button=>button.onclick=()=>deleteOrder(a.orders.find(order=>order.id===+button.dataset.deleteOrder),button));if(view==='customers')bindCustomers();if(view==='promos')bindPromos();if(view==='inventory')bindInventory();if($('#order-filter'))$('#order-filter').onchange=e=>{orderFilter=e.target.value;renderAdmin()};if($('#order-search'))$('#order-search').oninput=e=>{
  const caret=e.target.selectionStart;
  orderSearch=e.target.value;
  renderAdmin();

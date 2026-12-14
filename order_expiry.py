@@ -22,21 +22,25 @@ def next_order_id(c):
     return c.execute('SELECT last_id FROM order_number WHERE id=1').fetchone()[0]
 
 
+def delete_order_records(c, order_id, *, restock):
+    if restock:
+        lines = c.execute('SELECT product_id,option_id,quantity FROM lines WHERE order_id=?',(order_id,)).fetchall()
+        for product_id,option_id,quantity in lines:
+            adjust_stock(c,product_id,option_id,quantity,restock=True)
+    c.execute('UPDATE order_number SET last_id=MAX(last_id,?) WHERE id=1',(order_id,))
+    c.execute('UPDATE adjustments SET order_id=NULL WHERE order_id=?',(order_id,))
+    c.execute('DELETE FROM lines WHERE order_id=?',(order_id,))
+    c.execute('DELETE FROM orders WHERE id=?',(order_id,))
+
+
 def expire_unpaid_orders(c):
     c.execute('BEGIN IMMEDIATE')
     overdue = c.execute("""SELECT id FROM orders WHERE ever_paid=0 AND status IN ('new','confirmed')
                            AND created <= datetime('now','-24 hours') ORDER BY created""").fetchall()
-    if overdue:
-        c.execute('UPDATE order_number SET last_id=MAX(last_id,(SELECT MAX(id) FROM orders)) WHERE id=1')
     for (order_id,) in overdue:
         c.execute('SAVEPOINT expire_order')
         try:
-            lines = c.execute('SELECT product_id,option_id,quantity FROM lines WHERE order_id=?',(order_id,)).fetchall()
-            for product_id,option_id,quantity in lines:
-                adjust_stock(c,product_id,option_id,quantity,restock=True)
-            c.execute('UPDATE adjustments SET order_id=NULL WHERE order_id=?',(order_id,))
-            c.execute('DELETE FROM lines WHERE order_id=?',(order_id,))
-            c.execute('DELETE FROM orders WHERE id=?',(order_id,))
+            delete_order_records(c,order_id,restock=True)
         except (ValueError, KeyError, TypeError, sqlite3.IntegrityError):
             c.execute('ROLLBACK TO expire_order')
             logging.getLogger(__name__).exception('Could not expire order %s',order_id)

@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 from datetime import date
 from delivery import GOVERNORATES, STANDARD_DELIVERY_FEES, WILAYAT_FEES, delivery_fee
 from order_edit import edit_order
-from order_expiry import init_order_expiry, next_order_id, start_order_expiry
+from order_expiry import delete_order_records, init_order_expiry, next_order_id, start_order_expiry
 from product_offers import active_offer, oman_today, save_offer, unit_price as selling_price
 from product_photos import MAX_BODY, UPLOAD_PATTERN, save_uploads, valid_image_url
 from product_categories import normalize_categories,stored_categories
@@ -521,6 +521,16 @@ class Handler(BaseHTTPRequestHandler):
                         order=c.execute('SELECT subtotal,discount,total,promo_code,delivery_fee FROM orders WHERE id=?',(int(a['id']),)).fetchone()
                         c.rollback()
                         return self.send(200,{**dict(order),'total_due':order['total']+(order['delivery_fee'] or 0)})
+                elif path == '/api/admin/order-delete':
+                    oid=int(a['id'])
+                    c.execute('BEGIN IMMEDIATE')
+                    order=c.execute('SELECT status,edit_version,ever_paid FROM orders WHERE id=?',(oid,)).fetchone()
+                    if not order:
+                        return self.send(404,{'error':'الطلب غير موجود / Order not found'})
+                    if order['edit_version']!=a['version']:
+                        return self.send(409,{'error':'تغيّر الطلب. حدّث الصفحة وحاول مجدداً / Order changed. Refresh and try again'})
+                    restock=order['status'] in ('new','confirmed') and not order['ever_paid']
+                    delete_order_records(c,oid,restock=restock)
                 elif path == '/api/admin/status':
                     status=a['status']; oid=int(a['id'])
                     if status not in ['new','confirmed','paid','completed','cancelled']: raise ValueError('حالة غير صالحة')

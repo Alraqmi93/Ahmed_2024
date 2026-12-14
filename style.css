@@ -75,3 +75,6 @@ body{background:var(--cream);color:var(--ink)}button{border-radius:10px}button:h
  .order-table td::before { content: attr(data-label); font-weight: 700; overflow-wrap: anywhere; }
  .order-table td:last-child { border-bottom: 0; }
 }
+
+.order-actions .order-delete { color: #9b2925; border-color: #e5bebc; }
+.order-actions .order-delete:hover { background: #fff1ef; border-color: #bf6661; }

@@ -288,6 +288,37 @@ class ShopTest(unittest.TestCase):
         for oid in (fresh,paid,reopened):
             self.call('/api/admin/status',{'id':oid,'status':'cancelled'})
 
+    def test_delete_orders_in_any_status_with_correct_stock(self):
+        self.call('/api/login',{'password':self.password})
+        self.call('/api/admin/settings',{'transfer_phone':'90000000'})
+        self.call('/api/admin/product',{'name':'Order deletion test','category':'books','age':'3–5',
+                  'language':'العربية','price':'4','cost':'1','stock':6,'emoji':'📚','description':''})
+        product=next(row for row in self.call('/api/products') if row['name']=='Order deletion test')
+        def stock():
+            return next(row for row in self.call('/api/products') if row['id']==product['id'])['stock']
+        def orders():
+            return {row['id']:row for row in self.call('/api/admin')['orders']}
+        for status,returned in [('new',1),('confirmed',1),('cancelled',0),('paid',0),('completed',0)]:
+            with self.subTest(status=status):
+                order=self.call('/api/orders',{'customer':'Delete test','phone':'90000000','address':'Test',
+                                'wilayat':'مسقط','delivery_method':'home','items':[{'id':product['id'],'quantity':1}]})
+                oid=order['id']
+                if status!='new':
+                    self.call('/api/admin/status',{'id':oid,'status':status,'payment_verified':True})
+                version=orders()[oid]['edit_version']
+                before=stock()
+                with self.assertRaises(urllib.error.HTTPError) as stale:
+                    self.call('/api/admin/order-delete',{'id':oid,'version':version+1})
+                self.assertEqual(stale.exception.code,409)
+                self.assertEqual(stock(),before)
+                self.call('/api/admin/order-delete',{'id':oid,'version':version})
+                self.assertNotIn(oid,orders())
+                self.assertEqual(stock(),before+returned)
+                with self.assertRaises(urllib.error.HTTPError) as missing:
+                    self.call('/api/admin/order-delete',{'id':oid,'version':version})
+                self.assertEqual(missing.exception.code,404)
+                self.assertEqual(stock(),before+returned)
+
     def test_order_edit_previews_applies_and_removes_promo(self):
         self.call('/api/login',{'password':self.password})
         self.call('/api/admin/settings',{'transfer_phone':'90000000'})
