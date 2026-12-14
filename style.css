@@ -41,3 +41,9 @@ body{background:var(--cream);color:var(--ink)}button{border-radius:10px}button:h
 .product-stock-editor button{margin-block-start:6px;padding:6px 10px;font-size:.8rem}
 
 .low-stock-important{color:#ad2028}
+
+.offer-pricing { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: .35em; }
+.offer-pricing del { color: #625953; font-size: .86em; font-weight: 500; }
+.offer-label { border-radius: .35em; padding: .12em .45em; color: #764c13; background: #ffe7b1; font-size: .72em; font-weight: 700; }
+.product-offer-fields { grid-column: 1 / -1; min-width: 0; }
+.product-offer-fields p { margin-block-end: 0; }

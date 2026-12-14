@@ -10,6 +10,7 @@ from decimal import Decimal, InvalidOperation
 from datetime import date
 from delivery import GOVERNORATES, STANDARD_DELIVERY_FEES, WILAYAT_FEES, delivery_fee
 from order_edit import edit_order
+from product_offers import active_offer, oman_today, save_offer, unit_price as selling_price
 from product_photos import MAX_BODY, UPLOAD_PATTERN, save_uploads, valid_image_url
 from product_categories import normalize_categories,stored_categories
 from product_options import (read_options, active_options, selected_option, save_options, adjust_stock,
@@ -95,6 +96,9 @@ def init():
             c.execute("ALTER TABLE products ADD COLUMN options TEXT NOT NULL DEFAULT '[]'")
         if 'deleted' not in [r[1] for r in c.execute('PRAGMA table_info(products)')]:
             c.execute('ALTER TABLE products ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0')
+        for name,definition in [('offer_price','INTEGER'),('offer_until',"TEXT NOT NULL DEFAULT ''")]:
+            if name not in {r[1] for r in c.execute('PRAGMA table_info(products)')}:
+                c.execute(f'ALTER TABLE products ADD COLUMN {name} {definition}')
         for table,name,definition in [('lines','option_id','TEXT'),('lines','option_label',"TEXT NOT NULL DEFAULT ''"),('purchases','option_id','TEXT'),('purchases','option_label',"TEXT NOT NULL DEFAULT ''")]:
             if name not in [r[1] for r in c.execute('PRAGMA table_info('+table+')')]:
                 c.execute('ALTER TABLE '+table+' ADD COLUMN '+name+' '+definition)
@@ -191,7 +195,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/products':
             with closing(db()) as c, c:
                 rows = [product_json(r) for r in c.execute('SELECT * FROM products WHERE active=1 AND deleted=0')]
+            today=oman_today()
             for r in rows:
+                r['offer_price']=active_offer(r,today)
                 r.pop('cost')
                 r.pop('cost_known',None)
                 r.pop('archived_options',None)
@@ -324,6 +330,7 @@ class Handler(BaseHTTPRequestHandler):
                     if not items or len(items)>100: raise ValueError('السلة فارغة')
                     c.execute('BEGIN IMMEDIATE')
                     lines=[]; seen=set(); demand={}
+                    today=oman_today()
                     for item in items:
                         pid=int(item['id']); qty=whole_quantity(item['quantity'],1,100)
                         option_id=str(item.get('option_id') or '')
@@ -339,7 +346,7 @@ class Handler(BaseHTTPRequestHandler):
                             demand[key] = demand.get(key, 0) + qty
                             if demand[key] > available.get(component_id, 0):
                                 raise ValueError('الكمية المطلوبة غير متوفرة، حدّث السلة')
-                        unit_price=option['price'] if option and option['price'] is not None else p['price']
+                        unit_price=selling_price(p,option,today)
                         lines.append((p,qty,option,unit_price))
                     total=sum(price*q for p,q,option,price in lines); cost=sum(p['cost']*q*len(stock_components(option)) for p,q,option,price in lines)
                     from promo_codes import discount_for,allocate_discount
@@ -411,6 +418,8 @@ class Handler(BaseHTTPRequestHandler):
                             option['price'] = None if isinstance(value, str) and not value.strip() else money(value)
                     c.execute('UPDATE products SET price=?,options=? WHERE id=?',
                               (money(a['price']), json.dumps(options, ensure_ascii=False), pid))
+                    if 'offer_amount' in a:
+                        save_offer(c,pid,a,money)
                 elif path == '/api/admin/product':
                     c.execute('BEGIN IMMEDIATE')
                     if a.get('id') and not c.execute('SELECT 1 FROM products WHERE id=? AND deleted=0',(int(a['id']),)).fetchone():
@@ -428,6 +437,8 @@ class Handler(BaseHTTPRequestHandler):
                     values=(str(a['name'])[:150],category,stored_age,language,money(a['price']),money(a['cost']) if cost_known else 0,stock,str(a['emoji'])[:20],str(a['description'])[:10000])
                     if a.get('id'): c.execute('UPDATE products SET name=?,category=?,age=?,language=?,price=?,cost=?,stock=?,emoji=?,description=? WHERE id=?',(*values,int(a['id'])))
                     else: a['id']=c.execute('INSERT INTO products(name,category,age,language,price,cost,stock,emoji,description) VALUES(?,?,?,?,?,?,?,?,?)',values).lastrowid
+                    if 'offer_amount' in a:
+                        save_offer(c,int(a['id']),a,money)
                     c.execute('UPDATE products SET name_en=?,description_en=? WHERE id=?',(str(a.get('name_en',''))[:150],str(a.get('description_en',''))[:10000],int(a['id'])))
                     image=str(a.get('image_url','')).strip()
                     if 'images' in a:

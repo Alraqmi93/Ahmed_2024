@@ -1,6 +1,7 @@
 """Atomic amendments of saved customer orders and their stock reservations."""
 from delivery import STANDARD_DELIVERY_FEES, delivery_fee
 from product_options import adjust_stock, selected_option, stock_components
+from product_offers import oman_today, unit_price
 from promo_codes import allocate_discount, discount_for
 
 
@@ -48,6 +49,7 @@ def edit_order(c, data, quantity):
 
     lines = []
     cost_known = True
+    today = oman_today()
     for (pid, option_id), qty in requested.items():
         previous = old.get((pid, option_id))
         increase = qty - (previous['quantity'] if previous else 0)
@@ -61,10 +63,9 @@ def edit_order(c, data, quantity):
             line = {**previous, 'quantity': qty}
             cost_known = cost_known and bool(order['cost_known'])
         else:
-            override = option['price'] if option else None
             line = dict(product_id=pid, option_id=option_id or None,
                         option_label=option['label'] if option else '', name=product['name'],
-                        quantity=qty, price=product['price'] if override is None else override,
+                        quantity=qty, price=unit_price(product, option, today),
                         cost=product['cost']*len(stock_components(option)))
             cost_known = cost_known and bool(product['cost_known'])
         lines.append(line)

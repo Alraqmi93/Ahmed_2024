@@ -50,6 +50,32 @@ class ShopTest(unittest.TestCase):
                 self.assertEqual((saved['wilayat'],saved['delivery_fee']),(wilayat,fee))
                 self.call('/api/admin/status',{'id':order['id'],'status':'cancelled'})
 
+    def test_product_offer_price_and_expiry(self):
+        from product_offers import oman_today
+        self.call('/api/login',{'password':self.password})
+        self.call('/api/admin/settings',{'transfer_phone':'90000000'})
+        product=self.call('/api/products')[0]
+        payload={'id':product['id'],'price':'10','offer_amount':'7.500','options':{}}
+        def public():
+            return next(row for row in self.call('/api/products') if row['id']==product['id'])
+        def checkout(expected):
+            order=self.call('/api/orders',{'customer':'Offer test','phone':'90000000','address':'Test',
+                'wilayat':'مسقط','delivery_method':'office','items':[{'id':product['id'],'quantity':1,'price':1}]})
+            self.assertEqual((order['lines'][0]['price'],order['total_due']),(expected,expected+1000))
+            self.call('/api/admin/status',{'id':order['id'],'status':'cancelled'})
+        try:
+            for end in ('',oman_today(),'2000-01-01'):
+                self.call('/api/admin/product-prices',{**payload,'offer_until':end})
+                active=end!='2000-01-01'
+                self.assertEqual((public()['price'],public()['offer_price']),(10000,7500 if active else None))
+                checkout(7500 if active else 10000)
+            with self.assertRaises(urllib.error.HTTPError):
+                self.call('/api/admin/product-prices',{**payload,'offer_amount':'12'})
+            self.call('/api/admin/product-prices',{**payload,'offer_amount':''})
+            self.assertIsNone(public()['offer_price'])
+        finally:
+            self.call('/api/admin/product-prices',{**payload,'price':str(product['price']/1000),'offer_amount':''})
+
     def test_business_flow(self):
         products=self.call('/api/products'); self.assertEqual(len(products),6); self.assertNotIn('cost',products[0])
         self.assertEqual(products[0]['ages'],['3–5'])
