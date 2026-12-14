@@ -85,34 +85,58 @@ return `<div class="payment-options">${settings.transfer_phone?`<section class="
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copy);toast(t('تم النسخ','Copied'))}catch{toast(t('يمكنك تحديد الرقم ونسخه يدوياً','Select the number to copy it manually'))}});
 
-function whatsappOrderMessage(order,customer){
+const whatsappTemplateKeys=['brand','order_id','customer','phone','items','totals','delivery','payment','delivery_promotion'];
+function defaultWhatsappTemplate(language){
+ return language==='ar'
+  ? '*طلب {{order_id}} | {{brand}}*\nالاسم: {{customer}}\n{{phone}}\n\n*المنتجات المطلوبة — قائمة تجهيز الطلب*\n{{items}}\n\n{{totals}}\n\n{{delivery}}\n\n*بيانات الدفع*\n{{payment}}\n\n{{delivery_promotion}}\n\nيرجى تأكيد المبلغ النهائي والتوصيل لتجهيز الطلب. سأحوّل المبلغ وأرسل إثبات التحويل هنا في واتساب. الطلب غير مدفوع حتى التحقق من استلام المبلغ.'
+  : '*{{brand}} | Order {{order_id}}*\nName: {{customer}}\n{{phone}}\n\n*Ordered products — packing list*\n{{items}}\n\n{{totals}}\n\n{{delivery}}\n\n*Payment details*\n{{payment}}\n\n{{delivery_promotion}}\n\nPlease confirm delivery and the final amount so my order can be prepared. I will transfer and share evidence of payment here in WhatsApp. This order remains unpaid until receipt is verified.';
+}
+function whatsappTemplateEditor(){
+ return `<fieldset><legend>${t('رسالة الطلب على واتساب','WhatsApp order message')}</legend>
+ <p>${t('استخدم الحقول أدناه لإدراج بيانات الطلب تلقائياً. اترك الرسالة فارغة لاستعادة النص الافتراضي.','Use the placeholders below to insert order details automatically. Clear a message to restore its default.')}</p>
+ <p dir="ltr">${whatsappTemplateKeys.map(key=>`<code>{{${key}}}</code>`).join(' ')}</p>
+ <label>${t('الرسالة العربية','Arabic message')}<textarea name="whatsapp_template_ar" dir="rtl" lang="ar" rows="12" maxlength="4000">${esc(settings.whatsapp_template_ar||defaultWhatsappTemplate('ar'))}</textarea></label>
+ <label>${t('الرسالة الإنجليزية','English message')}<textarea name="whatsapp_template_en" dir="ltr" lang="en" rows="12" maxlength="4000">${esc(settings.whatsapp_template_en||defaultWhatsappTemplate('en'))}</textarea></label>
+ </fieldset>`;
+}
+function whatsappOrderMessage(order,paymentSettings){
  const ltr=value=>lang==='ar'?'\u2066'+String(value)+'\u2069':String(value);
- const lines=['*Little Marvels · lil.Marvels*','*'+t('طلب','Order')+' '+ltr('#'+order.id)+'*',t('الاسم','Name')+': '+(order.customer||customer)];
- if(order.phone)lines.push(t('رقم الهاتف','Phone')+': '+ltr(order.phone));
- lines.push('','*'+t('المنتجات المطلوبة — قائمة تجهيز الطلب','Ordered products — packing list')+'*');
+ const items=[];
  for(const [index,item] of (order.lines||[]).entries()){
   const name=(lang==='en'&&item.name_en&&item.name_en!==item.name?item.name_en+' / '+item.name:item.name)+(item.option_label?' — '+item.option_label:'');
-  lines.push((index+1)+'. '+name+(item.product_id?' '+ltr('[#'+item.product_id+']'):''),
+  items.push(ltr((index+1)+'.')+' '+name+(item.product_id?' '+ltr('[#'+item.product_id+']'):''),
    '   '+t('الكمية','Quantity')+': '+item.quantity+' | '+t('سعر الوحدة','Unit price')+': '+price(item.price)+' | '+t('الإجمالي','Line total')+': '+price(item.price*item.quantity));
  }
- lines.push('',t('إجمالي عدد القطع','Total units')+': '+(order.lines||[]).reduce((sum,item)=>sum+item.quantity,0),
-  t('مجموع المنتجات قبل الخصم','Product subtotal before discount')+': '+price(order.subtotal||order.total),
-  ...(order.discount?[t('رمز الخصم','Promo code')+': '+order.promo_code,t('الخصم','Discount')+': -'+price(order.discount)]:[]),
-  '*'+t('الإجمالي بعد الخصم (قبل التوصيل والضرائب)','Total after discount (before delivery and taxes)')+': '+price(order.total)+'*','',
+ const totals=[t('إجمالي عدد القطع','Total units')+': '+(order.lines||[]).reduce((sum,item)=>sum+item.quantity,0),
+  t('مجموع المنتجات قبل الخصم','Product subtotal before discount')+': '+price(order.subtotal??order.total),
+  ...(order.discount?[t('رمز الخصم','Promo code')+': '+ltr(order.promo_code),t('الخصم','Discount')+': '+ltr('-')+price(order.discount)]:[]),
+  '*'+t('الإجمالي بعد الخصم (قبل التوصيل والضرائب)','Total after discount (before delivery and taxes)')+': '+price(order.total)+'*'];
+ const delivery=[
   '*'+t('التوصيل داخل سلطنة عُمان فقط.','Delivery is available only within Oman.')+'*',
   '*'+t('التوصيل عبر جيناكم','Delivery through Geenakum · جيناكم')+'*',
   order.delivery_method==='office'?t('أرغب بالاستلام من مكتب التوصيل.','I would like delivery-office pickup.'):order.delivery_method==='home'?t('أرغب بالتوصيل إلى المنزل.','I would like home delivery.'):t('لم تُحدد طريقة التوصيل بعد.','Delivery preference not specified.'),
-  t('العنوان / المكتب المفضل','Address / preferred office')+': '+(order.address||'—'),'','*'+t('بيانات الدفع','Payment details')+'*');
- if(settings.transfer_phone)lines.push(t('التحويل برقم الهاتف — الخيار الأول','Transfer by phone number — first option')+': '+ltr(settings.transfer_phone));
- for(const [key,label] of [['bank_name',t('البنك','Bank')],['bank_holder',t('المستفيد','Account holder')],['bank_account',t('رقم الحساب','Account number')],['bank_iban','IBAN'],['bank_swift','SWIFT']])if(settings[key])lines.push(label+': '+(['bank_account','bank_iban','bank_swift'].includes(key)?ltr(settings[key]):settings[key]));
- lines.push('',freeDeliveryNote(order.total),'',t('يرجى تأكيد المبلغ النهائي والتوصيل لتجهيز الطلب. سأحوّل المبلغ وأرسل إثبات التحويل هنا في واتساب. الطلب غير مدفوع حتى التحقق من استلام المبلغ.','Please confirm delivery and the final amount so my order can be prepared. I will transfer and share evidence of payment here in WhatsApp. This order remains unpaid until receipt is verified.'));
- // A right-to-left mark makes each Arabic paragraph start in RTL even when
- // it begins with a Latin brand, numbering or WhatsApp bold punctuation.
- return lines.map(line=>lang==='ar'&&line?'\u200f'+line:line).join('\n');
+  t('العنوان / المكتب المفضل','Address / preferred office')+': '+(order.address||'—')];
+ const payment=[];
+ if(paymentSettings.transfer_phone)payment.push(t('التحويل برقم الهاتف — الخيار الأول','Transfer by phone number — first option')+': '+ltr(paymentSettings.transfer_phone));
+ for(const [key,label] of [['bank_name',t('البنك','Bank')],['bank_holder',t('المستفيد','Account holder')],['bank_account',t('رقم الحساب','Account number')],['bank_iban',ltr('IBAN')],['bank_swift',ltr('SWIFT')]]){
+  const value=paymentSettings[key];
+  if(value)payment.push(label+': '+(['bank_account','bank_iban','bank_swift'].includes(key)?ltr(value):value));
+ }
+ const fields={
+  brand:ltr('Little Marvels'),order_id:ltr('#'+order.id),customer:order.customer,
+  phone:order.phone?t('رقم الهاتف','Phone')+': '+ltr(order.phone):'',
+  items:items.join('\n'),totals:totals.join('\n'),delivery:delivery.join('\n'),
+  payment:payment.join('\n'),delivery_promotion:freeDeliveryNote(order.total),
+ };
+ const template=paymentSettings['whatsapp_template_'+lang]||defaultWhatsappTemplate(lang);
+ const message=template.replace(/\{\{\s*([a-z_]+)\s*\}\}/g,(token,key)=>Object.hasOwn(fields,key)?fields[key]:token);
+ // Anchor every Arabic paragraph in RTL, including headings and address lines
+ // that start with English text. The final mark anchors trailing punctuation.
+ return message.split(/\r?\n/).map(line=>lang==='ar'&&line.trim()?'\u200f'+line+'\u200f':line).join('\n');
 }
-function whatsappPaymentUrl(order,customer){
- const number=String(settings.whatsapp_number||'').replace(/[^0-9]/g,'');
- return /^[1-9][0-9]{7,14}$/.test(number)?'https://wa.me/'+number+'?text='+encodeURIComponent(whatsappOrderMessage(order,customer)):'';
+function whatsappPaymentUrl(message,paymentSettings){
+ const number=String(paymentSettings.whatsapp_number||'').replace(/[^0-9]/g,'');
+ return /^[1-9][0-9]{7,14}$/.test(number)?'https://wa.me/'+number+'?text='+encodeURIComponent(message):'';
 }
 
 function checkout(){
@@ -131,7 +155,9 @@ function checkout(){
  const customer=Object.fromEntries(new FormData(e.target));
  const o=await api('/api/orders',{...customer,items:cart});
  cart=[];updateCount();
- const url=whatsappPaymentUrl(o,customer.customer);const message=whatsappOrderMessage(o,customer.customer);
+ settings=o.payment_settings||settings;
+ const message=whatsappOrderMessage(o,settings);
+ const url=whatsappPaymentUrl(message,settings);
  modal(`<h2>${t('تم تسجيل طلبك','Order recorded')} #${o.id}</h2><p>${t('لم يتم استلام أي دفعة. يمكنك الآن متابعة الدفع مع المتجر.','No payment has been taken. You can now arrange payment with the shop.')}</p>${discountSummary(o)}<p class="notice delivery-promo">${freeDeliveryNote(o.total)}</p>${url?`<a id="whatsapp-pay" class="button" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${t('متابعة الدفع عبر واتساب','Continue payment on WhatsApp')} ↗</a><button id="copy-order-message" type="button">${t('نسخ رسالة الطلب كاملة','Copy full order message')}</button><p class="payment-help">${t('يفتح واتساب برسالة جاهزة تتضمن بيانات التحويل. اضغط إرسال، ثم أكمل مع المتجر وأرسل إيصال التحويل. إذا لم يفتح التطبيق، استخدم واتساب ويب.','Opens WhatsApp with a prepared message containing transfer details. Tap Send, then continue with the shop and share your transfer receipt. WhatsApp Web also works.')}</p>`:`<p class="notice">${t('لم يُضبط رقم واتساب المتجر بعد. تواصل عبر حساب إنستغرام لتأكيد طلبك.','The shop WhatsApp number is not configured yet. Contact the shop through Instagram to confirm your order.')} <a href="https://www.instagram.com/lil.marvels.om/" target="_blank" rel="noopener noreferrer" dir="ltr">@lil.marvels.om ↗</a></p>`}<p class="notice">${t('انتظر تأكيد المبلغ النهائي قبل التحويل. الطلب غير مدفوع حتى يتحقق المتجر من الاستلام.','Wait for the final amount before transferring. Your order remains unpaid until the shop verifies receipt.')}</p><details><summary>${t('عرض بيانات التحويل هنا','View transfer details here')}</summary>${bankInfo()}</details>`);
  if($('#copy-order-message'))$('#copy-order-message').onclick=async()=>{try{await navigator.clipboard.writeText(message);toast(t('تم نسخ الطلب كاملاً — الصقه في محادثة واتساب','Full order copied — paste it into the WhatsApp chat'))}catch{modal(`<h2>${t('رسالة الطلب كاملة','Full order message')}</h2><textarea class="full-order-message" dir="${lang==='ar'?'rtl':'ltr'}" readonly>${esc(message)}</textarea>`);$('.full-order-message').select()}};
  if($('#whatsapp-pay'))$('#whatsapp-pay').onclick=()=>{fetch('/api/orders/whatsapp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:o.id,token:o.payment_token}),keepalive:true}).catch(()=>{});};
@@ -305,7 +331,7 @@ if(view==='orders'){
 if(view==='purchases'){html=`<button id="new-purchase">+ ${t('إضافة أمر شراء','Add purchase order')}</button><p class="notice">${t('تتبّع أوامر الشراء ثم سجّل الاستلام لإضافة المخزون وتحديث التكلفة بالمتوسط المرجّح.','Track purchase orders, then receive them to increase stock and update the weighted average unit cost.')}</p><div class="table-wrap"><table><thead><tr>${[t('المورد','Supplier'),t('المنتج','Product'),t('الكمية','Quantity'),t('التكلفة الإجمالية','Total cost'),t('التاريخ','Date'),t('الحالة','Status')].map(s=>`<th>${s}</th>`).join('')}</tr></thead><tbody>${a.purchases.map(p=>`<tr><td>${esc(p.supplier)}</td><td>${esc(pname(a.products.find(x=>x.id===p.product_id)||{name:p.product_name||'#'+p.product_id}))}${p.option_label?`<small>${esc(p.option_label)}</small>`:''}</td><td>${p.quantity}</td><td>${price(p.quantity*p.unit_cost)}</td><td>${esc(p.created)}</td><td>${p.status==='ordered'?`<button data-receive="${p.id}">${t('تسجيل الاستلام','Receive stock')}</button>`:t('مستلم','Received')}</td></tr>`).join('')}</tbody></table></div>`}
 if(view==='analysis'){html='<section id="sales-insights"></section>'}
 if(view==='expenses'){html=`<p>${t('جارٍ تحميل التكاليف…','Loading costs…')}</p>`}
-if(view==='settings'){html=`<h2>${t('إعدادات التحويل والدفع','Transfer & payment settings')}</h2><p class="notice">${t('عدّل البيانات هنا واضغط حفظ. يظهر التحويل برقم الهاتف أولاً، ثم الحساب البنكي. تُعرض هذه البيانات للعملاء ولا يتم خصم مبالغ تلقائياً.','Edit the details below and save. Phone transfer appears first, followed by bank transfer. Customers see these details; no automatic charges are made.')}</p><form id="bank-form">${[['whatsapp_number',t('رقم واتساب المتجر مع رمز الدولة (مثال: 96899192820)','Shop WhatsApp number with country code (e.g. 96899192820)')],['transfer_phone',t('رقم هاتف التحويل — الخيار الأول','Transfer phone number — first option')],['bank_name',t('اسم البنك','Bank name')],['bank_holder',t('اسم صاحب الحساب','Account holder')],['bank_account',t('رقم الحساب','Account number')],['bank_iban','IBAN'],['bank_swift',t('رمز SWIFT','SWIFT code')]].map(([k,v])=>`<label>${v}<input name="${k}" value="${esc(settings[k]||'')}" maxlength="200" dir="ltr" ${['transfer_phone','whatsapp_number'].includes(k)?'type="tel"':''}></label>`).join('')}<button type="submit">${t('حفظ بيانات الدفع','Save payment details')}</button></form><h3>${t('معاينة ما يظهر للعميل','Customer payment preview')}</h3>${bankInfo()}<p>${t('الدفع بالبطاقة يتطلب تكامل مزود دفع وحساب تاجر.','Card payments require a payment provider integration and a merchant account.')}</p>`}
+if(view==='settings'){html=`<h2>${t('إعدادات التحويل والدفع','Transfer & payment settings')}</h2><p class="notice">${t('عدّل البيانات هنا واضغط حفظ. يظهر التحويل برقم الهاتف أولاً، ثم الحساب البنكي. تُعرض هذه البيانات للعملاء ولا يتم خصم مبالغ تلقائياً.','Edit the details below and save. Phone transfer appears first, followed by bank transfer. Customers see these details; no automatic charges are made.')}</p><form id="bank-form">${[['whatsapp_number',t('رقم واتساب المتجر مع رمز الدولة (مثال: 96899192820)','Shop WhatsApp number with country code (e.g. 96899192820)')],['transfer_phone',t('رقم هاتف التحويل — الخيار الأول','Transfer phone number — first option')],['bank_name',t('اسم البنك','Bank name')],['bank_holder',t('اسم صاحب الحساب','Account holder')],['bank_account',t('رقم الحساب','Account number')],['bank_iban','IBAN'],['bank_swift',t('رمز SWIFT','SWIFT code')]].map(([k,v])=>`<label>${v}<input name="${k}" value="${esc(settings[k]||'')}" maxlength="200" dir="ltr" ${['transfer_phone','whatsapp_number'].includes(k)?'type="tel"':''}></label>`).join('')}${whatsappTemplateEditor()}<button type="submit">${t('حفظ إعدادات الدفع','Save payment settings')}</button></form><h3>${t('معاينة ما يظهر للعميل','Customer payment preview')}</h3>${bankInfo()}<p>${t('الدفع بالبطاقة يتطلب تكامل مزود دفع وحساب تاجر.','Card payments require a payment provider integration and a merchant account.')}</p>`}
 
 $('#admin-content').innerHTML=html;$$('[data-edit-order]').forEach(button=>button.onclick=()=>orderEditForm(a.orders.find(order=>order.id===+button.dataset.editOrder)));if(view==='customers')bindCustomers();if(view==='promos')bindPromos();if(view==='inventory')bindInventory();if($('#order-filter'))$('#order-filter').onchange=e=>{orderFilter=e.target.value;renderAdmin()};if($('#refresh-orders'))$('#refresh-orders').onclick=()=>refresh().catch(e=>toast(e.message));$$('[data-archive]').forEach(b=>b.onclick=async()=>{const p=a.products.find(p=>p.id===+b.dataset.archive);if(p.active&&!confirm(t('إخفاء المنتج عن العملاء؟ سيبقى في قائمة المخزون مع بياناته وطلباته.','Hide this product from customers? It stays in inventory with its details and order history.')))return;try{await api('/api/admin/archive',{id:p.id,active:!p.active});await refresh()}catch(e){toast(e.message)}});if($('#new-product'))$('#new-product').onclick=()=>productForm();$$('[data-edit]').forEach(b=>b.onclick=()=>productForm(a.products.find(p=>p.id===+b.dataset.edit)));if($('#new-purchase'))$('#new-purchase').onclick=purchaseForm;$$('[data-receive]').forEach(b=>b.onclick=async()=>{try{await receivePurchase(+b.dataset.receive)}catch(e){toast(e.message)}});$$('[data-status]').forEach(s=>s.onchange=async()=>{if(['paid','completed'].includes(s.value)&&!confirm(t('هل تحققت من استلام التحويل في حسابك البنكي؟','Have you verified receipt in your bank account?'))){renderAdmin();return}try{await api('/api/admin/status',{id:+s.dataset.status,status:s.value,payment_verified:s.value==='completed'});await refresh()}catch(e){toast(e.message);renderAdmin()}});if($('#bank-form'))$('#bank-form').onsubmit=async e=>{e.preventDefault();try{await api('/api/admin/settings',Object.fromEntries(new FormData(e.target)));settings=await api('/api/settings');renderAdmin();toast(t('تم الحفظ','Saved'))}catch(err){toast(err.message)}}}
 const costLabels=()=>({shipping:t('التوصيل','Shipping'),transfer:t('رسوم التحويل','Transfer fees'),packaging:t('التغليف','Packaging'),other:t('أخرى','Other')});
