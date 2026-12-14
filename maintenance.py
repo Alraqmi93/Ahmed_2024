@@ -2,6 +2,7 @@
 import json
 from datetime import datetime, timezone
 
+from product_identity import source_identity
 from product_options import physical_stock, refresh_bundle_stock
 
 ACTION_ID='owner-stock-five-2026-11-06'
@@ -208,6 +209,20 @@ def group_first_words_books(connection):
     )
 
 
+def group_little_touch_books(connection):
+    supplier = 'https://daralmaarefpublisher.com/products/'
+    group_product_editions(
+        connection, 'owner-group-little-touch-books-2026-12-14', 'لمستي وشعوري الصغيران',
+        [
+            (supplier+'لمستي-وشعوري-الصغيران-الأرقام', 'numbers', 'الأرقام'),
+            (supplier+'لمسة-وشعوري-الصغيران-الألوان', 'colors', 'الألوان'),
+            (supplier+'لمستي-وشعوري-الصغيران-الحروف-الأبجدية', 'alphabet', 'الحروف الأبجدية'),
+        ],
+        description='سلسلة كتب لمسية للأطفال. اختر الأرقام أو الألوان أو الحروف الأبجدية.',
+        relink_stock=True,
+    )
+
+
 def group_little_explorer(connection):
     action = 'owner-group-little-explorer-2026-12-06'
     ensure_maintenance_table(connection)
@@ -270,7 +285,7 @@ def group_little_explorer(connection):
     )
 
 
-def group_product_editions(connection, action_id, name, edition_specs, description=None):
+def group_product_editions(connection, action_id, name, edition_specs, description=None, *, relink_stock=False):
     """Consolidate existing editions while retaining the original product records."""
     ensure_maintenance_table(connection)
     if connection.execute('SELECT 1 FROM maintenance_runs WHERE action_id=?',
@@ -278,11 +293,16 @@ def group_product_editions(connection, action_id, name, edition_specs, descripti
         return
 
     editions = []
-    for sku, option_id, label in edition_specs:
-        matches = connection.execute(
-            'SELECT * FROM products WHERE source_sku=? AND deleted=0',
-            (sku,),
-        ).fetchall()
+    for source, option_id, label in edition_specs:
+        if source.startswith('https://'):
+            identity = source_identity(source)
+            matches = [row for row in connection.execute("SELECT * FROM products WHERE source_url<>'' AND deleted=0")
+                       if source_identity(row['source_url']) == identity]
+        else:
+            matches = connection.execute(
+                'SELECT * FROM products WHERE source_sku=? AND deleted=0',
+                (source,),
+            ).fetchall()
         if len(matches) != 1 or json.loads(matches[0]['options']):
             return
         editions.append((matches[0], option_id, label))
@@ -316,6 +336,20 @@ def group_product_editions(connection, action_id, name, edition_specs, descripti
         'UPDATE products SET active=0,stock=0 WHERE id=?',
         [(row['id'],) for row, _, _ in editions[1:]],
     )
+    if relink_stock:
+        for row, option_id, label in editions:
+            # A later cancellation or expiry must put reserved units back in the merged option.
+            connection.execute(
+                """UPDATE lines SET product_id=?,option_id=?
+                   WHERE product_id=? AND COALESCE(option_id,'')=''
+                     AND order_id IN (SELECT id FROM orders WHERE status<>'cancelled')""",
+                (parent['id'], option_id, row['id']),
+            )
+            connection.execute(
+                """UPDATE purchases SET product_id=?,option_id=?,option_label=?
+                   WHERE product_id=? AND COALESCE(option_id,'')='' AND status='ordered'""",
+                (parent['id'], option_id, label, row['id']),
+            )
 
 
 SUPPLIER_STOCK_ACTION='owner-seven-books-stock-five-2026-11-06'

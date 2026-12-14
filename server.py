@@ -127,7 +127,7 @@ def init():
         from maintenance import (
             apply_catalog_reset, apply_requested_stock_reset, group_dragon_series,
             group_i_spy_books, group_interactive_book, group_touch_books, update_education_first,
-            group_little_explorer, group_mom_hug_books, group_first_words_books,
+            group_little_explorer, group_mom_hug_books, group_first_words_books, group_little_touch_books,
             clear_owner_test_orders_and_promos,
         )
         apply_requested_stock_reset(c,existing_store)
@@ -149,6 +149,7 @@ def init():
             group_little_explorer(c)
             group_mom_hug_books(c)
             group_first_words_books(c)
+            group_little_touch_books(c)
         init_order_expiry(c)
         clear_owner_test_orders_and_promos(c)
 
