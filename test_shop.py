@@ -224,6 +224,49 @@ class ShopTest(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError):self.call('/api/admin')
 
 
+    def test_order_edit_previews_applies_and_removes_promo(self):
+        self.call('/api/login',{'password':self.password})
+        self.call('/api/admin/settings',{'transfer_phone':'90000000'})
+        self.call('/api/admin/promo',{'code':'EDIT500','kind':'fixed','value':'0.500'})
+        product=self.call('/api/products')[0]
+        items=[{'id':product['id'],'quantity':1}]
+        customer=dict(customer='Promo edit test',phone='90000001',address='Test',
+                      delivery_method='home',wilayat='مسقط')
+        created=self.call('/api/orders',{**customer,'items':items})
+        order_id=created['id']
+        def saved():
+            return next(row for row in self.call('/api/admin')['orders'] if row['id']==order_id)
+        def stock():
+            return next(row for row in self.call('/api/products') if row['id']==product['id'])['stock']
+        def patch():
+            current=saved()
+            return {**customer,'id':order_id,'version':current['edit_version'],'status':current['status'],'items':items}
+        try:
+            self.call('/api/admin/status',{'id':order_id,'status':'completed','payment_verified':True})
+            version=saved()['edit_version']
+            reserved_stock=stock()
+            change={**patch(),'promo_code':'edit500'}
+            preview=self.call('/api/admin/order-edit',{**change,'quote':True,'items':[{'id':product['id'],'quantity':2}]})
+            self.assertEqual((preview['promo_code'],preview['discount'],preview['total_due']),
+                             ('EDIT500',500,created['total']*2-500+2000))
+            self.assertEqual((saved()['promo_code'],saved()['edit_version'],stock()),('',version,reserved_stock))
+            with self.assertRaises(urllib.error.HTTPError):
+                self.call('/api/admin/order-edit',{**change,'promo_code':'UNKNOWN',
+                          'items':[{'id':product['id'],'quantity':2}]})
+            self.assertEqual((saved()['edit_version'],stock()),(version,reserved_stock))
+            self.call('/api/admin/order-edit',change)
+            updated=saved()
+            self.assertEqual((updated['promo_code'],updated['discount'],updated['total'],updated['status']),
+                             ('EDIT500',500,created['total']-500,'confirmed'))
+            self.assertEqual(updated['lines'][0]['discount'],500)
+            self.assertEqual(stock(),reserved_stock)
+            self.call('/api/admin/order-edit',{**patch(),'promo_code':''})
+            updated=saved()
+            self.assertEqual((updated['promo_code'],updated['total'],updated['lines'][0]['discount']),
+                             ('',created['total'],0))
+        finally:
+            self.call('/api/admin/status',{'id':order_id,'status':'cancelled'})
+
     def test_order_edit_rebalances_stock_and_checks_stale_requests(self):
         self.call('/api/login', {'password':self.password})
         self.call('/api/admin/settings', {'transfer_phone':'90000000'})

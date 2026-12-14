@@ -508,6 +508,10 @@ class Handler(BaseHTTPRequestHandler):
                     c.execute("UPDATE purchases SET status='received',received_at=CURRENT_TIMESTAMP,option_id=?,option_label=? WHERE id=?",(option['id'] if option else None,option['label'] if option else '',purchase['id']))
                 elif path == '/api/admin/order-edit':
                     edit_order(c,a,whole_quantity)
+                    if a.get('quote') is True:
+                        order=c.execute('SELECT subtotal,discount,total,promo_code,delivery_fee FROM orders WHERE id=?',(int(a['id']),)).fetchone()
+                        c.rollback()
+                        return self.send(200,{**dict(order),'total_due':order['total']+(order['delivery_fee'] or 0)})
                 elif path == '/api/admin/status':
                     status=a['status']; oid=int(a['id'])
                     if status not in ['new','confirmed','paid','completed','cancelled']: raise ValueError('حالة غير صالحة')

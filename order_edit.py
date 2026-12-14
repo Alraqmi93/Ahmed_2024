@@ -30,17 +30,29 @@ def edit_order(c, data, quantity):
         raise ValueError('أبقِ صنفاً واحداً على الأقل أو ألغِ الطلب بالكامل / Keep at least one item or cancel the whole order')
 
     old = {(line['product_id'], line['option_id'] or ''): dict(line)
-           for line in c.execute('SELECT * FROM lines WHERE order_id=? ORDER BY rowid', (order_id,))}
+           for line in c.execute('SELECT rowid AS line_id,* FROM lines WHERE order_id=? ORDER BY rowid', (order_id,))}
     requested = {}
     for item in items:
         key = int(item['id']), str(item.get('option_id') or '')
         if key in requested:
             raise ValueError('أدخل كل صنف مرة واحدة / Enter each item once')
         requested[key] = quantity(item['quantity'], 1, 100)
+    promo_request = str(data.get('promo_code', order['promo_code']) or '').strip().upper()
+    promo_changed = promo_request != order['promo_code']
     c.execute('UPDATE orders SET customer=?,phone=?,address=?,delivery_method=?,delivery_fee=?,wilayat=?,edit_version=edit_version+1 WHERE id=?',
               (*contact, delivery, fee, wilayat, order_id))
     if requested == {key: line['quantity'] for key, line in old.items()}:
-        if fee != order['delivery_fee'] and order['status'] in ('paid', 'completed'):
+        total = order['total']
+        if promo_changed:
+            amounts = [line['price']*line['quantity'] for line in old.values()]
+            subtotal = sum(amounts)
+            promo, discount = discount_for(c, promo_request, subtotal)
+            total = subtotal-discount
+            c.execute('UPDATE orders SET subtotal=?,discount=?,total=?,promo_code=? WHERE id=?',
+                      (subtotal, discount, total, promo, order_id))
+            c.executemany('UPDATE lines SET discount=? WHERE rowid=?',
+                          [(value, line['line_id']) for line,value in zip(old.values(),allocate_discount(amounts,discount))])
+        if (fee != order['delivery_fee'] or total != order['total']) and order['status'] in ('paid', 'completed'):
             c.execute("UPDATE orders SET status='confirmed',completed_at=NULL WHERE id=?", (order_id,))
         return
 
@@ -76,8 +88,10 @@ def edit_order(c, data, quantity):
     amounts = [line['price']*line['quantity'] for line in lines]
     subtotal = sum(amounts)
     try:
-        promo, discount = discount_for(c, order['promo_code'], subtotal)
+        promo, discount = discount_for(c, promo_request, subtotal)
     except ValueError:
+        if promo_changed:
+            raise
         promo, discount = '', 0
     status = 'confirmed' if order['status'] in ('paid', 'completed') else order['status']
     c.execute('''UPDATE orders SET subtotal=?,discount=?,total=?,cost=?,cost_known=?,promo_code=?,

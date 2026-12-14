@@ -513,13 +513,36 @@ function orderEditForm(order){
     <label id="order-edit-option-label" hidden>${t('الخيار','Option')}<select id="order-edit-option"></select></label>
    </div>
    <button id="order-edit-add" type="button" disabled>${t('إضافة إلى الطلب','Add to order')}</button>
-   ${['paid','completed'].includes(order.status)?`<p class="notice">${t('تعديل الأصناف يعيد الطلب إلى حالة غير مدفوع لمراجعة فرق المبلغ يدوياً.','Changing items returns this order to unpaid for manual payment reconciliation.')}</p>`:''}
-   ${order.promo_code?`<p class="inventory-note">${t('عند تعديل الأصناف، يُعاد احتساب الخصم وفق صلاحية الرمز وشروطه.','Changing items recalculates the discount using the promo code’s current eligibility.')}</p>`:''}
+   <fieldset class="promo-checkout">
+    <legend>${t('رمز الخصم','Promo code')}</legend>
+    <label>${t('رمز الخصم (اختياري)','Promo code (optional)')}<input name="promo_code" value="${esc(order.promo_code)}" maxlength="32" dir="ltr" autocapitalize="characters" autocomplete="off"></label>
+    <button id="order-edit-apply-promo" type="button">${t('تطبيق الرمز','Apply code')}</button>
+    <p class="inventory-note">${t('عاين الإجمالي الجديد ثم احفظ الطلب لتأكيد التغيير. امسح الرمز لإزالة الخصم.','Preview the new total, then save the order to confirm the change. Clear the code to remove the discount.')}</p>
+    <div id="order-edit-promo-total" aria-live="polite"></div>
+   </fieldset>
+   ${['paid','completed'].includes(order.status)?`<p class="notice">${t('تعديل الأصناف أو تغيير المبلغ يعيد الطلب إلى حالة انتظار تأكيد الدفع.','Changing items or the amount due sends this order back for payment verification.')}</p>`:''}
    <p id="order-edit-error" class="stock-alert" role="alert"></p>
    <button type="submit">${t('حفظ الطلب','Save order')}</button>
   </form>`);
  const form=$('#order-edit-form'), productInput=$('#order-edit-product'), optionInput=$('#order-edit-option');
  const addButton=$('#order-edit-add'), errorBox=$('#order-edit-error');
+ const promoButton=$('#order-edit-apply-promo'), promoTotal=$('#order-edit-promo-total');
+ const orderPayload=()=>({...Object.fromEntries(new FormData(form)),id:order.id,
+  version:order.edit_version,status:order.status,items:items.map(({id,option_id,quantity})=>({id,option_id,quantity}))});
+ const clearPromoPreview=()=>{promoTotal.textContent=''};
+ form.addEventListener('input',clearPromoPreview);
+ promoButton.onclick=async()=>{
+  if(!form.reportValidity())return;
+  const payload=orderPayload();
+  promoButton.disabled=true;
+  errorBox.textContent='';
+  clearPromoPreview();
+  try{
+   const quote=await api('/api/admin/order-edit',{...payload,quote:true});
+   if(form.isConnected&&JSON.stringify(payload)===JSON.stringify(orderPayload()))promoTotal.innerHTML=discountSummary(quote);
+  }catch(error){if(form.isConnected)errorBox.textContent=error.message}
+  finally{promoButton.disabled=false}
+ };
  const editDeliveryMethod=form.elements.delivery_method;
  const updateEditAddress=()=>{
   const officePickup=editDeliveryMethod.value==='office';
@@ -534,6 +557,7 @@ function orderEditForm(order){
  setDeliveryOptions(form,order.delivery_method,!order.wilayat);
  updateEditAddress();
  function drawLines(){
+  clearPromoPreview();
   $('#order-edit-lines').innerHTML=items.map((item,index)=>`<div class="option-edit-row">
    <div>${esc(item.name)}${item.option_label?`<small> · ${esc(item.option_label)}</small>`:''}<small> · ${price(item.price)}</small></div>
    <label>${t('الكمية','Quantity')}<input data-order-quantity="${index}" type="number" min="1" max="100" step="1" required value="${esc(item.quantity)}"></label>
@@ -555,8 +579,11 @@ function orderEditForm(order){
   const optionId=option?.id||'';
   const existing=items.find(item=>item.id===product.id&&item.option_id===optionId);
   if(existing)existing.quantity=Math.min(100,(Number(existing.quantity)||0)+1);
-  else items.push({id:product.id,option_id:optionId,name:pname(product),option_label:option?.label,
-    quantity:1,price:option?.price??product.price});
+  else{
+   const regular=option?.price??product.price;
+   items.push({id:product.id,option_id:optionId,name:pname(product),option_label:option?.label,
+    quantity:1,price:offerPrice(product,regular)??regular});
+  }
   drawLines();
  };
  form.onsubmit=async event=>{
@@ -565,8 +592,7 @@ function orderEditForm(order){
   submit.disabled=true;
   errorBox.textContent='';
   try{
-   await api('/api/admin/order-edit',{...Object.fromEntries(new FormData(form)),id:order.id,
-    version:order.edit_version,status:order.status,items:items.map(({id,option_id,quantity})=>({id,option_id,quantity}))});
+   await api('/api/admin/order-edit',orderPayload());
    $('#modal').close();
    toast(t('تم حفظ الطلب','Order saved'));
    await refresh();
