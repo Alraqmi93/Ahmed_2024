@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 from datetime import date
 from delivery import GOVERNORATES, STANDARD_DELIVERY_FEES, WILAYAT_FEES, delivery_fee
 from order_edit import edit_order
-from order_expiry import delete_order_records, init_order_expiry, next_order_id, start_order_expiry
+from order_expiry import delete_order_records, init_order_expiry, next_order_id, restock_order, start_order_expiry
 from product_offers import active_offer, oman_today, save_offer, unit_price as selling_price
 from product_photos import MAX_BODY, UPLOAD_PATTERN, save_uploads, valid_image_url
 from product_categories import normalize_categories,stored_categories
@@ -363,9 +363,8 @@ class Handler(BaseHTTPRequestHandler):
                     allocations=allocate_discount([price*q for p,q,option,price in lines],discount)
                     token=secrets.token_urlsafe(32)
                     oid=next_order_id(c)
-                    c.execute('''INSERT INTO orders(id,customer,phone,address,total,cost,payment_token,whatsapp_opened_at)
-                                 VALUES(?,?,?,?,?,?,?,CASE WHEN ? THEN CURRENT_TIMESTAMP END)''',
-                              (oid,customer,phone,address,total,cost,token,whatsapp_checkout))
+                    c.execute('INSERT INTO orders(id,customer,phone,address,total,cost,payment_token) VALUES(?,?,?,?,?,?,?)',
+                              (oid,customer,phone,address,total,cost,token))
                     c.execute('UPDATE orders SET delivery_method=?,delivery_fee=?,wilayat=?,subtotal=?,discount=?,promo_code=? WHERE id=?',(delivery,fee,wilayat,subtotal,discount,promo_code,oid))
                     c.execute('UPDATE orders SET cost_known=? WHERE id=?',(int(all(p['cost_known'] for p,q,option,price in lines)),oid))
                     for line_index,(p,q,option,unit_price) in enumerate(lines):
@@ -531,6 +530,27 @@ class Handler(BaseHTTPRequestHandler):
                         return self.send(409,{'error':'تغيّر الطلب. حدّث الصفحة وحاول مجدداً / Order changed. Refresh and try again'})
                     restock=order['status'] in ('new','confirmed') and not order['ever_paid']
                     delete_order_records(c,oid,restock=restock)
+                elif path == '/api/admin/order-bulk':
+                    action=a['action']; selection=a['orders']
+                    if action not in ('delete','cancel') or not isinstance(selection,list) or not selection:
+                        raise ValueError('Select orders and an action / اختر الطلبات والإجراء')
+                    requested={int(item['id']):item['version'] for item in selection}
+                    c.execute('BEGIN IMMEDIATE')
+                    changed=[]; skipped=[]
+                    for oid,version in requested.items():
+                        order=c.execute('SELECT status,edit_version,ever_paid FROM orders WHERE id=?',(oid,)).fetchone()
+                        if not order or order['edit_version']!=version or (action=='cancel' and order['status']=='cancelled'):
+                            skipped.append(oid)
+                            continue
+                        if action=='delete':
+                            restock=order['status'] in ('new','confirmed') and not order['ever_paid']
+                            delete_order_records(c,oid,restock=restock)
+                        else:
+                            restock_order(c,oid)
+                            c.execute("UPDATE orders SET status='cancelled',edit_version=edit_version+1 WHERE id=?",(oid,))
+                        changed.append(oid)
+                    c.commit()
+                    return self.send(200,{'changed':changed,'skipped':skipped})
                 elif path == '/api/admin/status':
                     status=a['status']; oid=int(a['id'])
                     if status not in ['new','confirmed','paid','completed','cancelled']: raise ValueError('حالة غير صالحة')
@@ -541,7 +561,7 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError('Verify the bank transfer before completing the order / تحقّق من التحويل أولاً')
                     if old['status']=='cancelled' and status!='cancelled': raise ValueError('أنشئ طلباً جديداً بعد الإلغاء')
                     if status=='cancelled' and old['status']!='cancelled':
-                        for line in c.execute('SELECT * FROM lines WHERE order_id=?',(oid,)).fetchall():adjust_stock(c,line['product_id'],line['option_id'],line['quantity'],restock=True)
+                        restock_order(c,oid)
                     c.execute('UPDATE orders SET status=?,ever_paid=MAX(ever_paid,?),edit_version=edit_version+1 WHERE id=?',(status,int(status in ('paid','completed')),oid))
                     if status=='completed' and old['status']!='completed':
                         c.execute('UPDATE orders SET completed_at=COALESCE(completed_at,CURRENT_TIMESTAMP) WHERE id=?',(oid,))

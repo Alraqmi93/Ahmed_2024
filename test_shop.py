@@ -19,7 +19,7 @@ class ShopTest(unittest.TestCase):
     def call(cls,path,data=None):
         req=urllib.request.Request('http://127.0.0.1:18080'+path,data=json.dumps(data).encode() if data is not None else None,headers={'Content-Type':'application/json'})
         with cls.client.open(req) as r:return json.load(r)
-    def test_whatsapp_checkout_records_direct_handoff(self):
+    def test_whatsapp_checkout_saves_before_the_handoff(self):
         self.call('/api/login',{'password':self.password})
         self.call('/api/admin/settings',{'transfer_phone':'90000000'})
         original=self.call('/api/settings').get('whatsapp_number','')
@@ -37,7 +37,10 @@ class ShopTest(unittest.TestCase):
             order=self.call('/api/orders',customer)
             saved=next(row for row in self.call('/api/admin')['orders'] if row['id']==order['id'])
             self.assertEqual((saved['customer'],saved['status']),('WhatsApp checkout','new'))
-            self.assertTrue(saved['whatsapp_opened_at'])
+            self.assertIsNone(saved['whatsapp_opened_at'])
+            self.call('/api/orders/whatsapp',{'id':order['id'],'token':order['payment_token']})
+            tracked=next(row for row in self.call('/api/admin')['orders'] if row['id']==order['id'])
+            self.assertTrue(tracked['whatsapp_opened_at'])
             self.assertEqual(order['payment_settings']['whatsapp_number'],'96890000000')
             self.call('/api/admin/status',{'id':order['id'],'status':'cancelled'})
         finally:
@@ -287,6 +290,43 @@ class ShopTest(unittest.TestCase):
         self.assertEqual(stock(),before+2)
         for oid in (fresh,paid,reopened):
             self.call('/api/admin/status',{'id':oid,'status':'cancelled'})
+
+    def test_order_bulk_cancel_and_delete_handles_stale_orders_and_legacy_options(self):
+        import sqlite3
+        from contextlib import closing
+        self.call('/api/login',{'password':self.password})
+        self.call('/api/admin/settings',{'transfer_phone':'90000000'})
+        self.call('/api/admin/product',{'name':'Bulk order test','category':'books','age':'3–5',
+                  'language':'العربية','price':'4','cost':'1','stock':7,'emoji':'📚','description':''})
+        product=next(row for row in self.call('/api/products') if row['name']=='Bulk order test')
+        self.addCleanup(self.call,'/api/admin/archive',{'id':product['id'],'active':False})
+        customer={'customer':'Bulk test','phone':'90000000','address':'Test','wilayat':'مسقط',
+                  'delivery_method':'home','items':[{'id':product['id'],'quantity':1}]}
+        first,second,paid=[self.call('/api/orders',customer)['id'] for _ in range(3)]
+        self.call('/api/admin/status',{'id':paid,'status':'paid'})
+        with closing(sqlite3.connect(Path(self.tmp.name)/'shop.sqlite3')) as db, db:
+            db.execute("UPDATE lines SET option_id='retired-option' WHERE order_id=?",(first,))
+        def stock():
+            return next(row for row in self.call('/api/products') if row['id']==product['id'])['stock']
+        def orders():
+            return {row['id']:row for row in self.call('/api/admin')['orders']}
+        def bulk(action, *ids):
+            saved=orders()
+            return self.call('/api/admin/order-bulk',{'action':action,'orders':[
+                {'id':oid,'version':saved[oid]['edit_version']} for oid in ids]})
+        self.assertEqual(stock(),4)
+        cancelled=bulk('cancel',first,second)
+        self.assertEqual(cancelled,{'changed':[first,second],'skipped':[]})
+        self.assertEqual(stock(),6)
+        self.assertEqual(orders()[first]['status'],'cancelled')
+        self.assertEqual(bulk('cancel',first,second),{'changed':[],'skipped':[first,second]})
+        self.assertEqual(stock(),6)
+        deleted=self.call('/api/admin/order-bulk',{'action':'delete','orders':[
+            {'id':first,'version':1},{'id':second,'version':0},{'id':paid,'version':1}]})
+        self.assertEqual(deleted,{'changed':[first,paid],'skipped':[second]})
+        self.assertEqual(bulk('delete',second),{'changed':[second],'skipped':[]})
+        self.assertFalse({first,second,paid}&set(orders()))
+        self.assertEqual(stock(),6)
 
     def test_delete_orders_in_any_status_with_correct_stock(self):
         self.call('/api/login',{'password':self.password})

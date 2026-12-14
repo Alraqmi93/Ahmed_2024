@@ -78,3 +78,8 @@ body{background:var(--cream);color:var(--ink)}button{border-radius:10px}button:h
 
 .order-actions .order-delete { color: #9b2925; border-color: #e5bebc; }
 .order-actions .order-delete:hover { background: #fff1ef; border-color: #bf6661; }
+
+.order-bulk-controls, .order-confirm .order-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.order-bulk-controls label, .order-select { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.order-bulk-controls input[type=checkbox], .order-select input[type=checkbox] { margin: 0; width: 1rem; height: 1rem; accent-color: var(--purple); }
+.order-bulk-controls .order-delete { color: #9b2925; border-color: #e5bebc; }

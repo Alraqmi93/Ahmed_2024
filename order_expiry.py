@@ -5,7 +5,7 @@ import sqlite3
 from threading import Thread
 from time import sleep
 
-from product_options import adjust_stock
+from product_options import adjust_stock, read_options, stock_components
 
 
 def init_order_expiry(c):
@@ -22,11 +22,24 @@ def next_order_id(c):
     return c.execute('SELECT last_id FROM order_number WHERE id=1').fetchone()[0]
 
 
+def restock_order(c, order_id):
+    lines = c.execute('SELECT product_id,option_id,quantity FROM lines WHERE order_id=?',(order_id,)).fetchall()
+    for product_id,option_id,quantity in lines:
+        product = c.execute('SELECT options FROM products WHERE id=?',(product_id,)).fetchone()
+        if product is None:
+            logging.getLogger(__name__).warning('Order %s has stock for missing product %s',order_id,product_id)
+            continue
+        if option_id:
+            options = {option['id']:option for option in read_options(product)}
+            if option_id not in options or not all(component in options for component in stock_components(options[option_id])):
+                # A former option can no longer receive stock. Preserve the return under the product.
+                option_id = None
+        adjust_stock(c,product_id,option_id,quantity,restock=True)
+
+
 def delete_order_records(c, order_id, *, restock):
     if restock:
-        lines = c.execute('SELECT product_id,option_id,quantity FROM lines WHERE order_id=?',(order_id,)).fetchall()
-        for product_id,option_id,quantity in lines:
-            adjust_stock(c,product_id,option_id,quantity,restock=True)
+        restock_order(c,order_id)
     c.execute('UPDATE order_number SET last_id=MAX(last_id,?) WHERE id=1',(order_id,))
     c.execute('UPDATE adjustments SET order_id=NULL WHERE order_id=?',(order_id,))
     c.execute('DELETE FROM lines WHERE order_id=?',(order_id,))

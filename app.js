@@ -240,7 +240,7 @@ function checkout(){
  cleanCart();if(!cart.length){showCart();return}
  if(!whatsappPaymentUrl('',settings))return modal(`<h2>${t('واتساب غير متاح حالياً','WhatsApp checkout is unavailable')}</h2><p>${t('يرجى المحاولة لاحقاً.','Please try again later.')}</p>`);
  if(!settings.transfer_phone&&!settings.bank_account&&!settings.bank_iban)return modal(`<h2>${t('الطلبات قريباً','Orders opening soon')}</h2><p>${t('يحتاج المتجر إلى إضافة بيانات التحويل قبل استقبال الطلبات.','The shop needs to configure transfer details before accepting orders.')}</p>`);
- modal(`<h2>${t('إتمام طلبك','Place your order')}</h2><p class="notice">${t('اضغط إتمام الطلب عبر واتساب لحفظ طلبك وفتح رسالة جاهزة. أرسل الرسالة إلى المتجر وانتظر تأكيد المبلغ قبل التحويل.','Complete your order via WhatsApp to save it and open a prepared message. Tap Send and wait for the shop to confirm the amount before transferring.')}</p><form id="checkout-form"><fieldset class="promo-checkout"><legend>${t('رمز خصم (اختياري)','Promo code (optional)')}</legend><label>${t('رمز الخصم','Promo code')}<input name="promo_code" maxlength="32" autocomplete="off" autocapitalize="characters" dir="ltr"></label><button type="button" id="apply-promo">${t('تطبيق الرمز','Apply code')}</button><div id="promo-status" role="status" aria-live="polite"></div></fieldset><label>${t('الاسم','Full name')}<input name="customer" required maxlength="150" autocomplete="name"></label><label>${t('رقم الهاتف','Phone number')}<input name="phone" type="tel" required maxlength="30" autocomplete="tel"></label><p class="notice">${t('نوصل طلباتكم داخل سلطنة عُمان فقط عبر جيناكم (Geenakum). اختر التوصيل للمنزل أو الاستلام من مكتب التوصيل. تظهر خيارات التوصيل ورسومها بعد اختيار الولاية.','We deliver only within Oman through Geenakum · جيناكم. Choose home delivery or delivery-office pickup. Available delivery methods and fees depend on your wilayat.')}</p><label>${t('الولاية','Wilayat')}<select name="wilayat" required><option value="">${t('اختر الولاية','Choose a wilayat')}</option>${wilayatOptions()}</select></label><label>${t('طريقة التوصيل','Delivery preference')}<select name="delivery_method" required disabled><option value="">${t('اختر الولاية أولاً','Choose a wilayat first')}</option></select></label><label><span id="delivery-address-label">${t('العنوان أو الولاية ومكتب التوصيل المفضل','Address or city and preferred delivery office')}</span><textarea name="address" required maxlength="1000" autocomplete="street-address"></textarea></label><div id="checkout-total" aria-live="polite"></div><button type="submit">${t('إتمام الطلب عبر واتساب','Complete order via WhatsApp')}</button></form>`);
+ modal(`<h2>${t('إتمام طلبك','Place your order')}</h2><p class="notice">${t('احفظ الطلب، ثم تابع إلى واتساب لإرسال الرسالة الجاهزة إلى المتجر. انتظر تأكيد المبلغ قبل التحويل.','Save your order, then continue to WhatsApp to send the prepared message. Wait for the shop to confirm the amount before transferring.')}</p><form id="checkout-form"><fieldset class="promo-checkout"><legend>${t('رمز خصم (اختياري)','Promo code (optional)')}</legend><label>${t('رمز الخصم','Promo code')}<input name="promo_code" maxlength="32" autocomplete="off" autocapitalize="characters" dir="ltr"></label><button type="button" id="apply-promo">${t('تطبيق الرمز','Apply code')}</button><div id="promo-status" role="status" aria-live="polite"></div></fieldset><label>${t('الاسم','Full name')}<input name="customer" required maxlength="150" autocomplete="name"></label><label>${t('رقم الهاتف','Phone number')}<input name="phone" type="tel" required maxlength="30" autocomplete="tel"></label><p class="notice">${t('نوصل طلباتكم داخل سلطنة عُمان فقط عبر جيناكم (Geenakum). اختر التوصيل للمنزل أو الاستلام من مكتب التوصيل. تظهر خيارات التوصيل ورسومها بعد اختيار الولاية.','We deliver only within Oman through Geenakum · جيناكم. Choose home delivery or delivery-office pickup. Available delivery methods and fees depend on your wilayat.')}</p><label>${t('الولاية','Wilayat')}<select name="wilayat" required><option value="">${t('اختر الولاية','Choose a wilayat')}</option>${wilayatOptions()}</select></label><label>${t('طريقة التوصيل','Delivery preference')}<select name="delivery_method" required disabled><option value="">${t('اختر الولاية أولاً','Choose a wilayat first')}</option></select></label><label><span id="delivery-address-label">${t('العنوان أو الولاية ومكتب التوصيل المفضل','Address or city and preferred delivery office')}</span><textarea name="address" required maxlength="1000" autocomplete="street-address"></textarea></label><div id="checkout-total" aria-live="polite"></div><button type="submit">${t('حفظ الطلب والمتابعة','Save order and continue')}</button></form>`);
  const subtotal=cart.reduce((sum,item)=>sum+cartInfo(item).price*item.quantity,0),form=$('#checkout-form');
  let quote;
  const showQuote=q=>{
@@ -282,9 +282,14 @@ function checkout(){
   settings={...settings,...order.payment_settings};
   const url=whatsappPaymentUrl(whatsappOrderMessage(order,settings),settings);
   modal(`<h2>${t('تم تسجيل طلبك','Order recorded')} #${order.id}</h2>${discountSummary(order)}
-   <p>${t('اضغط إرسال في واتساب لمشاركة الطلب مع المتجر.','Tap Send in WhatsApp to share your order with the shop.')}</p>
-   <a class="button" href="${esc(url)}">${t('فتح واتساب','Open WhatsApp')} ↗</a>`);
-  location.assign(url);
+   <p>${t('تابع إلى واتساب، ثم اضغط إرسال لمشاركة الطلب مع المتجر.','Continue to WhatsApp, then tap Send to share your order with the shop.')}</p>
+   <a id="continue-whatsapp" class="button" href="${esc(url)}">${t('متابعة إلى واتساب','Continue to WhatsApp')} ↗</a>`);
+  const whatsappLink=$('#continue-whatsapp');
+  whatsappLink.onclick=()=>{
+   fetch('/api/orders/whatsapp',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({id:order.id,token:order.payment_token}),keepalive:true}).catch(()=>{});
+  };
+  whatsappLink.focus();
  };
 }
 
@@ -441,24 +446,91 @@ function customerHistory(customer){
 }
 const isNewOrder=order=>order.status==='new'&&order.edit_version===0;
 const isUnpaidOrder=order=>['new','confirmed'].includes(order.status);
-async function deleteOrder(order,button){
- const permanent=t(`هل تريد حذف الطلب #${order.id} نهائياً؟`,`Permanently delete order #${order.id}?`);
- const stockNote=isUnpaidOrder(order)&&!order.ever_paid
-  ?t('ستعود الكميات المحجوزة إلى المخزون.','Reserved items will return to stock.')
-  :order.status!=='cancelled'&&order.ever_paid?t('سيُزال الطلب من سجل المبيعات، وتبقى الكميات مخصومة من المخزون.','The order will be removed from sales records. Its items will remain deducted from stock.'):'';
- if(!confirm([permanent,stockNote].filter(Boolean).join('\n\n')))return;
- button.disabled=true;
- try{
-  await api('/api/admin/order-delete',{id:order.id,version:order.edit_version});
-  toast(t('تم حذف الطلب','Order deleted'));
-  await refresh();
- }catch(error){
-  toast(error.message);
- }finally{
-  button.disabled=false;
- }
+const selectedOrderIds=new Set();
+function confirmOrderAction(orders,action){
+ const deleting=action==='delete';
+ const label=deleting?t('حذف الطلبات','Delete orders'):t('إلغاء الطلبات','Cancel orders');
+ const target=orders.length===1?`#${orders[0].id}`:`${orders.length} ${t('طلبات','orders')}`;
+ const summary=deleting
+  ?t('سيُحذف الطلب نهائياً من السجل. تعود الكميات المحجوزة في الطلبات غير المدفوعة إلى المخزون.','Deletion permanently removes orders from the records. Reserved items from unpaid orders return to stock.')
+  :t('تُنقل الطلبات إلى تبويب الطلبات الملغاة وتعود الكميات إلى المخزون.','Orders move to the Cancelled orders tab and their items return to stock.');
+ modal(`<h2>${label} · <bdi>${target}</bdi></h2><p>${summary}</p>
+  <form id="confirm-order-action" class="order-confirm">
+   <p id="confirm-order-error" class="stock-alert" role="alert"></p>
+   <div class="order-controls">
+    <button id="back-from-order-action" type="button">${t('رجوع','Go back')}</button>
+    <button type="submit">${deleting?t('تأكيد الحذف','Confirm deletion'):t('تأكيد الإلغاء','Confirm cancellation')}</button>
+   </div>
+  </form>`);
+ const form=$('#confirm-order-action');
+ $('#back-from-order-action').onclick=()=>$('#modal').close();
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  const button=form.querySelector('[type=submit]');
+  if(button.disabled)return;
+  button.disabled=true;
+  try{
+   const result=await api('/api/admin/order-bulk',{action,orders:orders.map(order=>({id:order.id,version:order.edit_version}))});
+   for(const id of [...result.changed,...result.skipped])selectedOrderIds.delete(id);
+   const changed=new Set(result.changed);
+   if(deleting){
+    adminData.orders=adminData.orders.filter(order=>!changed.has(order.id));
+   }else{
+    for(const order of adminData.orders){
+     if(changed.has(order.id)){order.status='cancelled';order.edit_version++}
+    }
+   }
+   $('#modal').close();
+   const message=deleting?t('طلبات حُذفت','orders deleted'):t('طلبات أُلغيت','orders cancelled');
+   const skipped=result.skipped.length?` · ${result.skipped.length} ${t('تغيّرت أو لم تعد متاحة','changed or unavailable')}`:'';
+   toast(result.changed.length+' '+message+skipped);
+   renderAdmin();
+   refresh().catch(error=>toast(error.message));
+  }catch(error){
+   if(form.isConnected)$('#confirm-order-error').textContent=error.message;
+   else toast(error.message);
+  }finally{button.disabled=false}
+ };
 }
-
+function bindOrderActions(orders){
+ const inputs=$$('[data-select-order]');
+ const selectAll=$('#select-visible-orders');
+ const deleteSelected=$('#delete-selected-orders');
+ const cancelSelected=$('#cancel-selected-orders');
+ const countLabel=$('#selected-orders-count');
+ const visible=new Set(inputs.map(input=>Number(input.value)));
+ for(const id of selectedOrderIds)if(!visible.has(id))selectedOrderIds.delete(id);
+ const selected=()=>orders.filter(order=>selectedOrderIds.has(order.id));
+ const updateSelection=()=>{
+  const count=selectedOrderIds.size;
+  inputs.forEach(input=>input.checked=selectedOrderIds.has(Number(input.value)));
+  if(!selectAll)return;
+  selectAll.checked=count===inputs.length;
+  selectAll.indeterminate=count>0&&count<inputs.length;
+  deleteSelected.disabled=count===0;
+  if(cancelSelected)cancelSelected.disabled=count===0;
+  countLabel.textContent=count+' '+t('محدد','selected');
+ };
+ inputs.forEach(input=>input.onchange=()=>{
+  const id=Number(input.value);
+  if(input.checked)selectedOrderIds.add(id);else selectedOrderIds.delete(id);
+  updateSelection();
+ });
+ if(selectAll){
+  selectAll.onchange=()=>{
+   selectedOrderIds.clear();
+   if(selectAll.checked)for(const id of visible)selectedOrderIds.add(id);
+   updateSelection();
+  };
+  deleteSelected.onclick=()=>confirmOrderAction(selected(),'delete');
+  if(cancelSelected)cancelSelected.onclick=()=>confirmOrderAction(selected(),'cancel');
+ }
+ $$('[data-delete-order]').forEach(button=>button.onclick=()=>{
+  const order=orders.find(row=>row.id===Number(button.dataset.deleteOrder));
+  if(order)confirmOrderAction([order],'delete');
+ });
+ updateSelection();
+}
 function orderMatches(order,cancelled,filter,query){
  if((order.status==='cancelled')!==cancelled)return false;
  if(![order.id,order.customer,order.phone].some(value=>String(value??'').toLowerCase().includes(query)))return false;
@@ -494,6 +566,12 @@ if(view==='orders'||view==='cancelled-orders'){
   <label>${t('البحث في الطلبات','Search orders')}<input id="order-search" type="search" value="${esc(orderSearch)}" placeholder="${t('رقم الطلب أو اسم العميل أو الهاتف','Order number, customer, or phone')}"></label>
   <button id="refresh-orders">${t('تحديث الطلبات','Refresh orders')}</button>
  </div><p class="inventory-note">${t('تُعرض الأوقات بتوقيت مسقط (UTC+4).','Times are shown in Muscat time (UTC+4).')}</p>${cancelled?'':`<p class="notice">${t('تُحذف الطلبات التي لم يُتحقق من دفعها بعد ٢٤ ساعة من تسجيلها، وتعود الكميات إلى المخزون. بعد التحقق من التحويل، حدّد حالة الطلب لتسجيل الدفع.','Orders without verified payment expire 24 hours after checkout and reserved stock is returned. After verifying a transfer, update the order status to record payment.')}</p>`}`;
+ if(list.length)html+=`<div class="order-bulk-controls">
+  <label><input id="select-visible-orders" type="checkbox"> ${t('تحديد الطلبات المعروضة','Select visible orders')}</label>
+  <span id="selected-orders-count" aria-live="polite"></span>
+  ${cancelled?'':`<button id="cancel-selected-orders" type="button" disabled>${t('إلغاء المحدد','Cancel selected')}</button>`}
+  <button id="delete-selected-orders" class="order-delete" type="button" disabled>${t('حذف المحدد','Delete selected')}</button>
+ </div>`;
  const headings=[t('الطلب','Order'),t('العميل والتوصيل','Customer & delivery'),t('المنتجات','Items'),
   t('المجموع','Subtotal'),t('خطوة واتساب','WhatsApp step'),t('الحالة','Status')];
  html+=list.length?`<div class="table-wrap order-table-wrap"><table class="order-table">
@@ -501,7 +579,7 @@ if(view==='orders'||view==='cancelled-orders'){
   <tbody>${list.map(order=>{
    const delivery=order.delivery_method==='home'?t('توصيل للمنزل','Home delivery'):order.delivery_method==='office'?t('استلام من مكتب التوصيل','Delivery-office pickup'):t('طريقة التوصيل غير محددة','Delivery not specified');
    const cells=[
-    `#${order.id}${isNewOrder(order)?` <span class="new-order-badge"><span aria-hidden="true">●</span> ${t('جديد','New')}</span>`:''}<small><bdi>${esc(omanTimestamp(order.created))}</bdi></small>`,
+    `<label class="order-select"><input type="checkbox" data-select-order value="${order.id}" aria-label="${t('تحديد طلب','Select order')} #${order.id}"> #${order.id}</label>${isNewOrder(order)?` <span class="new-order-badge"><span aria-hidden="true">●</span> ${t('جديد','New')}</span>`:''}<small><bdi>${esc(omanTimestamp(order.created))}</bdi></small>`,
     `${esc(order.customer)}<small>${esc(order.phone)}</small><small>${delivery}${order.delivery_method?' · Geenakum / جيناكم':''}</small><small>${esc(wilayatName(order.wilayat))}</small><small>${esc(order.address)}</small>`,
     order.lines.map(line=>`${esc(line.name)}${line.option_label?' — '+esc(line.option_label):''} × ${line.quantity}`).join('<br>'),
     `${price(order.total)}${order.delivery_fee!=null?`<small>${t('رسوم التوصيل','Delivery fee')}: ${price(order.delivery_fee)}<br>${t('الإجمالي شامل التوصيل','Total including delivery')}: ${price(order.total+order.delivery_fee)}</small>`:''}${order.discount?`<small>${t('خصم','Discount')}: ${price(order.discount)} · ${esc(order.promo_code)}</small>`:''}${order.cost_known?'':`<small class="low">${t('تكلفة غير معروفة: الربح غير محسوب','Unknown cost: profit excluded')}</small>`}`,
@@ -521,7 +599,7 @@ if(view==='analysis'){html='<section id="sales-insights"></section>'}
 if(view==='expenses'){html=`<p>${t('جارٍ تحميل التكاليف…','Loading costs…')}</p>`}
 if(view==='settings'){html=`<h2>${t('إعدادات التحويل والدفع','Transfer & payment settings')}</h2><p class="notice">${t('عدّل البيانات هنا واضغط حفظ. يظهر التحويل برقم الهاتف أولاً، ثم الحساب البنكي. تُعرض هذه البيانات للعملاء ولا يتم خصم مبالغ تلقائياً.','Edit the details below and save. Phone transfer appears first, followed by bank transfer. Customers see these details; no automatic charges are made.')}</p><form id="bank-form">${[['whatsapp_number',t('رقم واتساب المتجر مع رمز الدولة (مثال: 96899192820)','Shop WhatsApp number with country code (e.g. 96899192820)')],['transfer_phone',t('رقم هاتف التحويل — الخيار الأول','Transfer phone number — first option')],['bank_name',t('اسم البنك','Bank name')],['bank_holder',t('اسم صاحب الحساب','Account holder')],['bank_account',t('رقم الحساب','Account number')],['bank_iban','IBAN'],['bank_swift',t('رمز SWIFT','SWIFT code')]].map(([k,v])=>`<label>${v}<input name="${k}" value="${esc(settings[k]||'')}" maxlength="200" dir="ltr" ${['transfer_phone','whatsapp_number'].includes(k)?'type="tel"':''}></label>`).join('')}${whatsappTemplateEditor()}<button type="submit">${t('حفظ إعدادات الدفع','Save payment settings')}</button></form><h3>${t('معاينة ما يظهر للعميل','Customer payment preview')}</h3>${bankInfo()}<p>${t('الدفع بالبطاقة يتطلب تكامل مزود دفع وحساب تاجر.','Card payments require a payment provider integration and a merchant account.')}</p>`}
 
-$('#admin-content').innerHTML=html;$$('[data-edit-order]').forEach(button=>button.onclick=()=>orderEditForm(a.orders.find(order=>order.id===+button.dataset.editOrder)));$$('[data-delete-order]').forEach(button=>button.onclick=()=>deleteOrder(a.orders.find(order=>order.id===+button.dataset.deleteOrder),button));if(view==='customers')bindCustomers();if(view==='promos')bindPromos();if(view==='inventory')bindInventory();if($('#order-filter'))$('#order-filter').onchange=e=>{orderFilter=e.target.value;renderAdmin()};if($('#order-search'))$('#order-search').oninput=e=>{
+$('#admin-content').innerHTML=html;$$('[data-edit-order]').forEach(button=>button.onclick=()=>orderEditForm(a.orders.find(order=>order.id===+button.dataset.editOrder)));bindOrderActions(a.orders);if(view==='customers')bindCustomers();if(view==='promos')bindPromos();if(view==='inventory')bindInventory();if($('#order-filter'))$('#order-filter').onchange=e=>{orderFilter=e.target.value;renderAdmin()};if($('#order-search'))$('#order-search').oninput=e=>{
  const caret=e.target.selectionStart;
  orderSearch=e.target.value;
  renderAdmin();
