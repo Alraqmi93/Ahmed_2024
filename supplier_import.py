@@ -49,6 +49,7 @@ def apply_supplier_catalog(connection,root):
     apply_supplier_file(connection,root,'supplier-batch-20261206-10.json')
     apply_supplier_file(connection,root,'supplier-batch-20261206-11.json')
     apply_supplier_file(connection,root,'supplier-batch-20261208.json')
+    apply_supplier_file(connection,root,'supplier-batch-20261214.json')
     apply_supplier_file(connection,root,'owner-what-color-mom.json')
     apply_supplier_file(connection,root,'owner-cushi-boxes.json')
     cushi_gallery=root/'owner-cushi-galleries.json'
@@ -80,6 +81,7 @@ def apply_supplier_file(connection,root,filename,import_version=None):
             'https://withmetoys.com/', 'https://daralhuda.net/', 'https://alburagh.com/', 'https://darafkar.com/',
             'https://criandos.cl/', 'https://daralhayat-jo.com/', 'https://ajyaal.net/', 'https://booksgardenstore.com/', 'https://maktabetalarab.com/',
             'https://hekaya.eu/', 'https://sherinebooks.com/', 'https://www.mazribookstore.com/',
+            'https://millystationery.com/', 'https://www.kykbs.com/',
         )):raise ValueError('Unexpected supplier source')
         if not isinstance(product['price'],int) or product['price']<0:raise ValueError('Invalid converted price')
         images = product['images']
