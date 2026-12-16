@@ -1,0 +1,279 @@
+{
+  "version": "owner-supplier-batch-2026-12-16-v1",
+  "unhide_and_zero_stock": true,
+  "products": [
+    {
+      "source_url": "https://darrabieshop.com/products/%D8%A7%D9%84%D8%A3%D9%85%D9%8A%D8%B1%D8%A7%D8%AA",
+      "source_sku": "RD155-C",
+      "name": "الكتاب المائي — الأميرات",
+      "description": "استخدام القلم السحري لاكتشاف الصور!...\n* القياس: 22.8 * 18.3\n* عدد الصفحات: 6\n* الغلاف: تجليد كرتون مسلفن",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/2dcfa5c3c0db35709dcc7ecb.webp",
+        "/catalog-images/2514f7cbf5fab9d9a039c943.webp",
+        "/catalog-images/8f3787ab8badd75ab5081bdd.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "36.75",
+      "source_currency": "AED",
+      "categories": [
+        "books",
+        "board-books"
+      ]
+    },
+    {
+      "source_url": "https://darrabieshop.com/products/%D8%A7%D9%84%D8%AD%D9%8A%D9%88%D8%A7%D9%86%D8%A7%D8%AA-12",
+      "source_sku": "RD123-A",
+      "name": "الحيوانات — كتاب كرتوني صغير",
+      "description": "* القياس: 13.5 * 13.5\n* عدد الصفحات: 12\n* الغلاف: كرتون مسلفن",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/e108fad3ae702b58e9235963.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "31.5",
+      "source_currency": "AED",
+      "categories": [
+        "books",
+        "board-books"
+      ]
+    },
+    {
+      "source_url": "https://darrabieshop.com/products/%D8%A7%D9%84%D8%AD%D9%8A%D9%88%D8%A7%D9%86%D8%A7%D8%AA-13",
+      "source_sku": "RD105-C",
+      "name": "أول 100 كلمة — الحيوانات",
+      "description": "حوتٌ ودبٌّ وزرافةٌ...، قُمْ بتنميةِ مفرداتِ طفلِكَ الصَّغيرِ بسُهولةٍ بفضلِ الرُّسومِ التَّوضيحيَّةِ النَّابضةِ بالحياةِ، وبمساعدةِ اللَّوحاتِ المرحةِ. أكثر من 100 كلمةٍ أساسيَّةٍ تتعلَّقُ بالحيواناتِ ليكتشفَها طفلُكَ ويتعلَّمَها!\n* القياس: 23.5 * 21.5 * 1.9\n* عدد الصفحات: 14\n* الغلاف: تجليد فني",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/3539a9207342b919be668122.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "52.5",
+      "source_currency": "AED",
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "https://darrabieshop.com/products/%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B1%D8%A7%D8%AA-%D9%88%D8%A7%D9%84%D8%B7%D8%A7%D8%A6%D8%B1%D8%A7%D8%AA",
+      "source_sku": "RD155-B",
+      "name": "الكتاب المائي — السيارات والطائرات",
+      "description": "استخدام القلم السحري لاكتشاف الصور!...\n* القياس: 22.8 * 18.3\n* عدد الصفحات: 6\n* الغلاف: تجليد كرتون مسلفن",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/b816d7f0ba80be78b7a67aba.webp",
+        "/catalog-images/29756e7f53fccfefd756a2fc.webp",
+        "/catalog-images/8ec177fdf1e7ee290f554205.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "36.75",
+      "source_currency": "AED",
+      "categories": [
+        "books",
+        "board-books"
+      ]
+    },
+    {
+      "source_url": "https://darrabieshop.com/products/%D8%A7%D9%84%D9%83%D9%84%D9%85%D8%A7%D8%AA-4",
+      "source_sku": "RD123-B",
+      "name": "الكلمات — كتاب كرتوني صغير",
+      "description": "* القياس: 13.5 * 13.5\n* عدد الصفحات: 12\n* الغلاف: كرتون مسلفن",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/071b0e0768ca784ac805215a.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "31.5",
+      "source_currency": "AED",
+      "categories": [
+        "books",
+        "board-books"
+      ]
+    },
+    {
+      "source_url": "https://darrabieshop.com/products/%D8%A7%D9%84%D9%85%D8%B2%D8%B1%D8%B9%D8%A9-2",
+      "source_sku": "RD155-A",
+      "name": "الكتاب المائي — المزرعة",
+      "description": "استخدام القلم السحري لاكتشاف الصور!...\n* القياس: 22.8 * 18.3\n* عدد الصفحات: 6\n* الغلاف: تجليد كرتون مسلفن",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/53d824f694a9d1aea7992e5c.webp",
+        "/catalog-images/f00d570f2e9ce4c03bf946ca.webp",
+        "/catalog-images/01b1f2d0c2bda0dd1a2b7b50.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "36.75",
+      "source_currency": "AED",
+      "categories": [
+        "books",
+        "board-books"
+      ]
+    },
+    {
+      "source_url": "https://darrabieshop.com/products/%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B9%D8%B1-%D9%88%D8%A7%D9%84%D8%A5%D8%AD%D8%B3%D8%A7%D8%B3",
+      "source_sku": "RD112-D",
+      "name": "المشاعر والأحاسيس",
+      "description": "* القياس: 19.5 * 19.5\n* عدد الصفحات: 10\n* الغلاف: تجليد فني - متحرك",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/11e34e77f6685488c8342a80.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "52.5",
+      "source_currency": "AED",
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "https://darrabieshop.com/products/%D8%AD%D9%8A%D9%88%D8%A7%D9%86%D8%A7%D8%AA-%D8%A7%D9%84%D9%85%D8%B2%D8%B1%D8%B9%D8%A9-%D8%AA%D8%AA%D8%B9%D9%84%D9%85-%D8%A7%D9%84%D8%A3%D8%B1%D9%82%D8%A7%D9%85",
+      "source_sku": "RD98-B",
+      "name": "حيوانات المزرعة تتعلم الأرقام",
+      "description": "* القياس: 19.5 * 19.5\n* عدد الصفحات: 10\n* الغلاف: تجليد فني",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/a36ad5304455ab40ad3cd44b.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "36.75",
+      "source_currency": "AED",
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "https://darrabieshop.com/products/%D8%B9%D8%A7%D9%84%D9%85%D9%8A-%D8%A7%D9%84%D8%A3%D9%88%D9%84",
+      "source_sku": "RD105-D",
+      "name": "أول 100 كلمة — عالمي الأول",
+      "description": "ألعابٌ وملابسٌ وطعامٌ...، قُمْ بتنميةِ مفرداتِ طفلِكَ الصَّغيرِ بسُهولةٍ بفضلِ الرُّسومِ التَّوضيحيَّةِ النَّابضةِ بالحياةِ، وبمساعدةِ اللَّوحاتِ المرحةِ. أكثرُ من 100 كلمةٍ أساسيَّةٍ تتعلَّقُ بعالمِ الطِّفلِ ليكتشفَها طفلُكَ ويتعلَّمَها!\n* القياس: 23.5 * 21.5 * 1.9\n* عدد الصفحات: 14\n* الغلاف: تجليد فني",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/293177c1f7bd3a72c3c5c8cd.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "52.5",
+      "source_currency": "AED",
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "https://daralmaarefpublisher.com/products/%D9%83%D8%AA%D8%A7%D8%A8-%D8%AF%D9%85%D9%8A%D8%A9-%D8%A7%D9%84%D8%A7%D8%B5%D8%A8%D8%B9-%D8%A7%D9%84%D8%A8%D8%B7%D8%A9-%D8%A7%D9%84%D8%B5%D8%BA%D9%8A%D8%B1%D8%A9",
+      "source_sku": "",
+      "name": "كتاب دمية الإصبع — البطة الصغيرة",
+      "description": "كتاب مصوّر للأطفال مع دمية إصبع لشخصية البطة الصغيرة.",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/085df20c4a81d3765ae735ba.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "6.0",
+      "source_currency": "USD",
+      "categories": [
+        "books",
+        "board-books"
+      ]
+    },
+    {
+      "source_url": "https://daralmaarefpublisher.com/products/%D9%83%D8%AA%D8%A7%D8%A8-%D8%AF%D9%85%D9%8A%D8%A9-%D8%A7%D9%84%D8%A7%D8%B5%D8%A8%D8%B9-%D8%A7%D9%84%D8%A8%D8%B7%D8%A9-%D8%A7%D9%84%D8%B5%D8%BA%D9%8A%D8%B1%D8%A9-1",
+      "source_sku": "",
+      "name": "كتاب دمية الإصبع — الأرنب الصغير",
+      "description": "كتاب مصوّر للأطفال مع دمية إصبع لشخصية الأرنب الصغير.",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/b61eeeda0479a36ba0adcfa5.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "6.0",
+      "source_currency": "USD",
+      "categories": [
+        "books",
+        "board-books"
+      ]
+    },
+    {
+      "source_url": "https://daralmaarefpublisher.com/products/%D9%83%D8%AA%D8%A7%D8%A8-%D8%AF%D9%85%D9%8A%D8%A9-%D8%A7%D9%84%D8%A7%D8%B5%D8%A8%D8%B9-%D8%A7%D9%84%D8%B3%D9%85%D9%83%D8%A9-%D8%A7%D9%84%D8%B5%D8%BA%D9%8A%D8%B1%D8%A9",
+      "source_sku": "",
+      "name": "كتاب دمية الإصبع — السمكة الصغيرة",
+      "description": "كتاب مصوّر للأطفال مع دمية إصبع لشخصية السمكة الصغيرة.",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/7ac974f590e92a3b6e9730af.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "6.0",
+      "source_currency": "USD",
+      "categories": [
+        "books",
+        "board-books"
+      ]
+    },
+    {
+      "source_url": "https://daralmaarefpublisher.com/products/%D9%83%D8%AA%D8%A7%D8%A8-%D8%AF%D9%85%D9%8A%D8%A9-%D8%A7%D9%84%D8%A7%D8%B5%D8%A8%D8%B9-%D8%A7%D9%84%D9%86%D9%85%D8%B1-%D8%A7%D9%84%D8%B5%D8%BA%D9%8A%D8%B1",
+      "source_sku": "",
+      "name": "كتاب دمية الإصبع — النمر الصغير",
+      "description": "كتاب مصوّر للأطفال مع دمية إصبع لشخصية النمر الصغير.",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/3dbc9e3651238eb3fa7406e1.webp",
+        "/catalog-images/2bf5ee2f9e8d1796d5bf6859.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "6.0",
+      "source_currency": "USD",
+      "categories": [
+        "books",
+        "board-books"
+      ]
+    },
+    {
+      "source_url": "https://daralmaarefpublisher.com/ar/products/%D9%87%D9%8A%D8%A7-%D8%A8%D9%86%D8%A7-%D9%86%D8%B3%D8%AA%D8%B9%D8%AF-%D9%84%D9%84%D8%B1%D9%88%D8%B6%D8%A9-%D8%A7%D9%84%D8%A3%D9%88%D9%84%D9%89",
+      "source_sku": "81194",
+      "name": "هيا بنا نستعد للروضة الأولى",
+      "description": "يُعدّ هذا الكتاب العملاق وسيلة رائعة لتعليم الطفل في مرحلة ما قبل المدرسة المفاهيم والمهارات الأساسية. سارع إلى تعليم طفلك من خلال المتاهات والألعاب والرسم وبطاقات العمل الملونة. وتتضمن كل لوحة بطاقات عمل وأنشطة بالإضافة إلى لوح قابل للمحو يحتوي على تدريبات لحروف، وأرقام، وألوان، وأشكال، ومنطق، وعدّ.\nMeasurements: 41x28cm\nPages: 141\nWeight: 1000g",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/1c62653a87ad6f4a6893d874.webp",
+        "/catalog-images/d78fa72ae59b6536735d3ede.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "20.0",
+      "source_currency": "USD",
+      "categories": [
+        "books"
+      ]
+    },
+    {
+      "source_url": "https://daralmaarefpublisher.com/products/%D9%87%D9%8A%D8%A7-%D8%A8%D9%86%D8%A7-%D9%86%D8%B3%D8%AA%D8%B9%D8%AF-%D9%84%D9%84%D8%B1%D9%88%D8%B6%D8%A9-%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%8A%D8%A9",
+      "source_sku": "81195",
+      "name": "هيا بنا نستعد للروضة الثانية",
+      "description": "يُعدّ هذا الكتاب العملاق وسيلة رائعة لتعليم الطفل في مرحلة ما قبل المدرسة المفاهيم والمهارات الأساسية. سارع إلى تعليم طفلك من خلال المتاهات والألعاب والرسم وبطاقات العمل الملونة. وتتضمن كل لوحة بطاقات عمل وأنشطة بالإضافة إلى لوح قابل للمحو يحتوي على تدريبات لحروف، وأرقام، وألوان، وأشكال، ومنطق، وعدّ.\nMeasurements: 41x28cm\nPages: 141\nWeight: 1000g",
+      "language": "العربية",
+      "images": [
+        "/catalog-images/deaa15d632ab8f8c49693a57.webp",
+        "/catalog-images/5bf451e78d167754f7f3792d.webp"
+      ],
+      "price": 0,
+      "initial_stock": 0,
+      "source_price": "20.0",
+      "source_currency": "USD",
+      "categories": [
+        "books"
+      ]
+    }
+  ]
+}

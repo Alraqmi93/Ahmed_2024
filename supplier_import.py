@@ -50,6 +50,7 @@ def apply_supplier_catalog(connection,root):
     apply_supplier_file(connection,root,'supplier-batch-20261206-11.json')
     apply_supplier_file(connection,root,'supplier-batch-20261208.json')
     apply_supplier_file(connection,root,'supplier-batch-20261214.json')
+    apply_supplier_file(connection,root,'supplier-batch-20261216.json')
     apply_supplier_file(connection,root,'owner-what-color-mom.json')
     apply_supplier_file(connection,root,'owner-cushi-boxes.json')
     cushi_gallery=root/'owner-cushi-galleries.json'
@@ -89,7 +90,17 @@ def apply_supplier_file(connection,root,filename,import_version=None):
             raise ValueError('Invalid gallery size')
         for image in images:
             if not re.fullmatch(r'/catalog-images/[a-f0-9]{24}\.webp',image) or not (root/image.lstrip('/')).is_file():raise ValueError('Invalid or missing supplier image')
-        if existing_product(connection,product) is not None:continue
+        existing_id=existing_product(connection,product)
+        if existing_id is not None:
+            if manifest.get('unhide_and_zero_stock') is True:
+                existing=connection.execute('SELECT options FROM products WHERE id=? AND deleted=0',(existing_id,)).fetchone()
+                if existing is not None:
+                    options=json.loads(existing['options'])
+                    for option in options:
+                        option['stock']=0
+                    connection.execute('UPDATE products SET active=1,stock=0,options=? WHERE id=?',
+                                       (json.dumps(options,ensure_ascii=False),existing_id))
+            continue
         initial_stock=product.get('initial_stock',0)
         if type(initial_stock) is not int or not 0<=initial_stock<=100000:raise ValueError('Invalid batch stock')
         options = product.get('initial_options', [])
