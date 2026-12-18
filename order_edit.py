@@ -9,7 +9,7 @@ def edit_order(c, data, quantity):
     c.execute('BEGIN IMMEDIATE')
     order_id = int(data['id'])
     order = c.execute('SELECT * FROM orders WHERE id=?', (order_id,)).fetchone()
-    if order is None or order['status'] == 'cancelled':
+    if order is None or order['status'] in ('cancelled', 'expired'):
         raise ValueError('لا يمكن تعديل هذا الطلب / This order cannot be edited')
     if (order['edit_version'], order['status']) != (data['version'], data['status']):
         raise ValueError('تغيّر الطلب. حدّث الصفحة وحاول مجدداً / Order changed. Refresh and try again')
