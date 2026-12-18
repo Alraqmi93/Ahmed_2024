@@ -604,13 +604,13 @@ function bindOrderActions(orders){
  updateSelection();
 }
 function orderMatches(order,cancelled,filter,query){
- if((order.status==='cancelled')!==cancelled)return false;
+ if(order.status==='expired'||(order.status==='cancelled')!==cancelled)return false;
  if(![order.id,order.customer,order.phone].some(value=>String(value??'').toLowerCase().includes(query)))return false;
  return cancelled||filter==='all'||(filter==='new'&&isNewOrder(order))||
   (filter==='unpaid'&&isUnpaidOrder(order))||(filter==='whatsapp'&&order.whatsapp_opened_at)||
   (['paid','completed'].includes(filter)&&order.status===filter);
 }
-function renderAdmin(){const a=adminData;$('#admin').classList.toggle('admin-orders-wide',view==='orders'||view==='cancelled-orders');$('#admin h1').textContent=t('إدارة المتجر','Shop management');$('#logout').textContent=t('تسجيل الخروج','Sign out');$('#admin>p').textContent=t('يُحسب الربح الإجمالي من المبيعات المكتملة والتكاليف المعروفة، ويشمل صافي الربح المصاريف والدخل الإضافي المسجلين. تُستبعد الطلبات ذات التكلفة المجهولة من الربح، لذا يبقى الربح غير مكتمل حتى تُعرف تكاليفها. يتم التحقق من التحويلات يدوياً.','Gross profit uses completed sales and known product costs. Net profit also includes the expenses and extra income you record. Unknown-cost orders are excluded from profit, so the profit figure is incomplete until their costs are known. Transfers are verified manually.');const tabs={inventory:t('المخزون','Inventory'),'low-stock':t('المخزون المنخفض','Low stock'),orders:t('طلبات العملاء','Customer orders'),'cancelled-orders':t('الطلبات الملغاة','Cancelled orders'),customers:t('العملاء','Customers'),purchases:t('مشتريات الموردين','Supplier purchases'),promos:t('رموز الخصم','Promo codes'),expenses:t('التكاليف الإضافية','Additional costs'),analysis:t('الأكثر مبيعاً والمواسم','Bestsellers & seasons'),settings:t('إعدادات الدفع','Payment settings')};const newCount=a.orders.filter(isNewOrder).length;
+function renderAdmin(){const a=adminData;$('#admin').classList.toggle('admin-orders-wide',view==='orders'||view==='cancelled-orders'||view==='deleted-orders');$('#admin h1').textContent=t('إدارة المتجر','Shop management');$('#logout').textContent=t('تسجيل الخروج','Sign out');$('#admin>p').textContent=t('يُحسب الربح الإجمالي من المبيعات المكتملة والتكاليف المعروفة، ويشمل صافي الربح المصاريف والدخل الإضافي المسجلين. تُستبعد الطلبات ذات التكلفة المجهولة من الربح، لذا يبقى الربح غير مكتمل حتى تُعرف تكاليفها. يتم التحقق من التحويلات يدوياً.','Gross profit uses completed sales and known product costs. Net profit also includes the expenses and extra income you record. Unknown-cost orders are excluded from profit, so the profit figure is incomplete until their costs are known. Transfers are verified manually.');const tabs={inventory:t('المخزون','Inventory'),'low-stock':t('المخزون المنخفض','Low stock'),orders:t('طلبات العملاء','Customer orders'),'cancelled-orders':t('الطلبات الملغاة','Cancelled orders'),'deleted-orders':t('الطلبات المحذوفة','Deleted orders'),customers:t('العملاء','Customers'),purchases:t('مشتريات الموردين','Supplier purchases'),promos:t('رموز الخصم','Promo codes'),expenses:t('التكاليف الإضافية','Additional costs'),analysis:t('الأكثر مبيعاً والمواسم','Bestsellers & seasons'),settings:t('إعدادات الدفع','Payment settings')};const newCount=a.orders.filter(isNewOrder).length;
 $$('[data-view]').forEach(b=>{
  b.textContent=tabs[b.dataset.view];
  if(b.dataset.view==='orders'&&newCount){
@@ -626,19 +626,23 @@ if(view==='inventory'){html=inventoryPanel()}
 if(view==='low-stock'){html=lowStockPanel(a.low_stock)}
 if(view==='customers'){html=customerPanel()}
 if(view==='promos'){html=promoPanel()}
-if(view==='orders'||view==='cancelled-orders'){
+if(view==='orders'||view==='cancelled-orders'||view==='deleted-orders'){
  const cancelled=view==='cancelled-orders';
- const list=a.orders.filter(order=>orderMatches(order,cancelled,orderFilter,orderSearch.trim().toLowerCase().replace(/^#/,'')));
+ const deleted=view==='deleted-orders';
+ const query=orderSearch.trim().toLowerCase().replace(/^#/,'');
+ const list=a.orders.filter(order=>deleted
+  ? order.status==='expired'&&[order.id,order.customer,order.phone].some(value=>String(value??'').toLowerCase().includes(query))
+  : orderMatches(order,cancelled,orderFilter,query));
  const filters=[['all',t('كل الطلبات','All orders')],['new',t('جديدة','New')],
   ['unpaid',t('غير مدفوعة','Unpaid')],['paid',t('تم التحقق من التحويل','Transfer verified')],
   ['completed',t('تم الدفع والمعالجة','Paid & processed')],['whatsapp',t('ضغطوا متابعة واتساب','WhatsApp payment clicked')]];
  html=`<div class="section-top order-controls">
-  ${cancelled?`<h2>${t('الطلبات الملغاة','Cancelled orders')}</h2>`:`<label>${t('عرض الطلبات','Show orders')}
+  ${deleted?`<h2>${t('الطلبات المحذوفة','Deleted orders')}</h2>`:cancelled?`<h2>${t('الطلبات الملغاة','Cancelled orders')}</h2>`:`<label>${t('عرض الطلبات','Show orders')}
    <select id="order-filter">${filters.map(([key,label])=>`<option value="${key}" ${orderFilter===key?'selected':''}>${label}</option>`).join('')}</select></label>`}
   <label>${t('البحث في الطلبات','Search orders')}<input id="order-search" type="search" value="${esc(orderSearch)}" placeholder="${t('رقم الطلب أو اسم العميل أو الهاتف','Order number, customer, or phone')}"></label>
   <button id="refresh-orders">${t('تحديث الطلبات','Refresh orders')}</button>
- </div><p class="inventory-note">${t('تُعرض الأوقات بتوقيت مسقط (UTC+4).','Times are shown in Muscat time (UTC+4).')}</p>${cancelled?'':`<p class="notice">${t('تُحذف الطلبات التي لم يُتحقق من دفعها بعد ٢٤ ساعة من تسجيلها، وتعود الكميات إلى المخزون. بعد التحقق من التحويل، حدّد حالة الطلب لتسجيل الدفع.','Orders without verified payment expire 24 hours after checkout and reserved stock is returned. After verifying a transfer, update the order status to record payment.')}</p>`}`;
- if(list.length)html+=`<div class="order-bulk-controls">
+ </div><p class="inventory-note">${t('تُعرض الأوقات بتوقيت مسقط (UTC+4).','Times are shown in Muscat time (UTC+4).')}</p>${cancelled||deleted?'':`<p class="notice">${t('تُحذف الطلبات التي لم يُتحقق من دفعها بعد ٢٤ ساعة من تسجيلها، وتعود الكميات إلى المخزون. بعد التحقق من التحويل، حدّد حالة الطلب لتسجيل الدفع.','Orders without verified payment expire 24 hours after checkout and reserved stock is returned. After verifying a transfer, update the order status to record payment.')}</p>`}`;
+ if(list.length&&!deleted)html+=`<div class="order-bulk-controls">
   <label><input id="select-visible-orders" type="checkbox"> ${t('تحديد الطلبات المعروضة','Select visible orders')}</label>
   <span id="selected-orders-count" aria-live="polite"></span>
   <button id="summarize-selected-orders" type="button" disabled>${t('مشاركة ملخص الطلبات','Share order summary')}</button>
@@ -652,14 +656,14 @@ if(view==='orders'||view==='cancelled-orders'){
   <tbody>${list.map(order=>{
    const delivery=orderDeliveryLabel(order.delivery_method);
    const cells=[
-    `<label class="order-select"><input type="checkbox" data-select-order value="${order.id}" aria-label="${t('تحديد طلب','Select order')} #${order.id}"> #${order.id}</label>${isNewOrder(order)?` <span class="new-order-badge"><span aria-hidden="true">●</span> ${t('جديد','New')}</span>`:''}<small><bdi>${esc(omanTimestamp(order.created))}</bdi></small>`,
+    `${deleted?`#${order.id}`:`<label class="order-select"><input type="checkbox" data-select-order value="${order.id}" aria-label="${t('تحديد طلب','Select order')} #${order.id}"> #${order.id}</label>`}${isNewOrder(order)?` <span class="new-order-badge"><span aria-hidden="true">●</span> ${t('جديد','New')}</span>`:''}<small><bdi>${esc(omanTimestamp(order.created))}</bdi></small>`,
     `${esc(order.customer)}<small>${esc(order.phone)}</small><small>${delivery}${order.delivery_method?' · Geenakum / جيناكم':''}</small><small>${esc(wilayatName(order.wilayat))}</small><small>${esc(order.address)}</small>`,
     order.lines.map(line=>`${esc(line.name)}${line.option_label?' — '+esc(line.option_label):''} × ${line.quantity}`).join('<br>'),
     `${price(order.total)}${order.delivery_fee!=null?`<small>${t('رسوم التوصيل','Delivery fee')}: ${price(order.delivery_fee)}<br>${t('الإجمالي شامل التوصيل','Total including delivery')}: ${price(order.total+order.delivery_fee)}</small>`:''}${order.discount?`<small>${t('خصم','Discount')}: ${price(order.discount)} · ${esc(order.promo_code)}</small>`:''}${order.cost_known?'':`<small class="low">${t('تكلفة غير معروفة: الربح غير محسوب','Unknown cost: profit excluded')}</small>`}`,
     `${order.whatsapp_opened_at?t('ضغط متابعة واتساب','Clicked WhatsApp'):t('وصل للدفع','Reached checkout')}<small><bdi>${esc(omanTimestamp(order.whatsapp_opened_at))}</bdi></small>`,
     `<div class="order-actions">
-     ${cancelled?statuses().cancelled:`<button type="button" data-edit-order="${order.id}">${t('تعديل الطلب','Edit order')}</button><select data-status="${order.id}" aria-label="${t('حالة الطلب','Order status')} #${order.id}">${Object.entries(statuses()).map(([key,label])=>`<option value="${key}" ${order.status===key?'selected':''}>${label}</option>`).join('')}</select>`}
-     <button class="order-delete" type="button" data-delete-order="${order.id}">${t('حذف الطلب','Delete order')}</button>
+     ${deleted?`<button type="button" data-restore-order="${order.id}">${t('استعادة الطلب','Restore order')}</button>`:`${cancelled?statuses().cancelled:`<button type="button" data-edit-order="${order.id}">${t('تعديل الطلب','Edit order')}</button><select data-status="${order.id}" aria-label="${t('حالة الطلب','Order status')} #${order.id}">${Object.entries(statuses()).map(([key,label])=>`<option value="${key}" ${order.status===key?'selected':''}>${label}</option>`).join('')}</select>`}
+     <button class="order-delete" type="button" data-delete-order="${order.id}">${t('حذف الطلب','Delete order')}</button>`}
     </div>`,
    ];
    return `<tr data-order-status="${esc(order.status)}">${cells.map((cell,index)=>`<td data-label="${esc(headings[index])}"><div class="order-cell">${cell}</div></td>`).join('')}</tr>`;
@@ -679,7 +683,16 @@ $('#admin-content').innerHTML=html;$$('[data-edit-order]').forEach(button=>butto
  const search=$('#order-search');
  search.focus();
  search.setSelectionRange(caret,caret);
-};if($('#refresh-orders'))$('#refresh-orders').onclick=()=>refresh().catch(e=>toast(e.message));$$('[data-archive]').forEach(b=>b.onclick=async()=>{const p=a.products.find(p=>p.id===+b.dataset.archive);if(p.active&&!confirm(t('إخفاء المنتج عن العملاء؟ سيبقى في قائمة المخزون مع بياناته وطلباته.','Hide this product from customers? It stays in inventory with its details and order history.')))return;try{await api('/api/admin/archive',{id:p.id,active:!p.active});await refresh()}catch(e){toast(e.message)}});if($('#new-product'))$('#new-product').onclick=()=>productForm();$$('[data-edit]').forEach(b=>b.onclick=()=>productForm(a.products.find(p=>p.id===+b.dataset.edit)));if($('#new-purchase'))$('#new-purchase').onclick=purchaseForm;$$('[data-receive]').forEach(b=>b.onclick=async()=>{try{await receivePurchase(+b.dataset.receive)}catch(e){toast(e.message)}});$$('[data-status]').forEach(s=>s.onchange=async()=>{if(['paid','completed'].includes(s.value)&&!confirm(t('هل تحققت من استلام التحويل في حسابك البنكي؟','Have you verified receipt in your bank account?'))){renderAdmin();return}try{await api('/api/admin/status',{id:+s.dataset.status,status:s.value,payment_verified:s.value==='completed'});await refresh()}catch(e){toast(e.message);renderAdmin()}});if($('#bank-form'))$('#bank-form').onsubmit=async e=>{e.preventDefault();try{await api('/api/admin/settings',Object.fromEntries(new FormData(e.target)));settings=await api('/api/settings');renderAdmin();toast(t('تم الحفظ','Saved'))}catch(err){toast(err.message)}}}
+};$('[data-restore-order]').forEach(button=>button.onclick=async()=>{
+ const order=a.orders.find(item=>item.id===+button.dataset.restoreOrder);
+ button.disabled=true;
+ try{
+  await api('/api/admin/order-restore',{id:order.id,version:order.edit_version});
+  view='orders';orderFilter='all';orderSearch='';
+  await refresh();
+  toast(t('تمت استعادة الطلب','Order restored'));
+ }catch(error){button.disabled=false;toast(error.message)}
+});if($('#refresh-orders'))$('#refresh-orders').onclick=()=>refresh().catch(e=>toast(e.message));$$('[data-archive]').forEach(b=>b.onclick=async()=>{const p=a.products.find(p=>p.id===+b.dataset.archive);if(p.active&&!confirm(t('إخفاء المنتج عن العملاء؟ سيبقى في قائمة المخزون مع بياناته وطلباته.','Hide this product from customers? It stays in inventory with its details and order history.')))return;try{await api('/api/admin/archive',{id:p.id,active:!p.active});await refresh()}catch(e){toast(e.message)}});if($('#new-product'))$('#new-product').onclick=()=>productForm();$$('[data-edit]').forEach(b=>b.onclick=()=>productForm(a.products.find(p=>p.id===+b.dataset.edit)));if($('#new-purchase'))$('#new-purchase').onclick=purchaseForm;$$('[data-receive]').forEach(b=>b.onclick=async()=>{try{await receivePurchase(+b.dataset.receive)}catch(e){toast(e.message)}});$$('[data-status]').forEach(s=>s.onchange=async()=>{if(['paid','completed'].includes(s.value)&&!confirm(t('هل تحققت من استلام التحويل في حسابك البنكي؟','Have you verified receipt in your bank account?'))){renderAdmin();return}try{await api('/api/admin/status',{id:+s.dataset.status,status:s.value,payment_verified:s.value==='completed'});await refresh()}catch(e){toast(e.message);renderAdmin()}});if($('#bank-form'))$('#bank-form').onsubmit=async e=>{e.preventDefault();try{await api('/api/admin/settings',Object.fromEntries(new FormData(e.target)));settings=await api('/api/settings');renderAdmin();toast(t('تم الحفظ','Saved'))}catch(err){toast(err.message)}}}
 const costLabels=()=>({shipping:t('التوصيل','Shipping'),transfer:t('رسوم التحويل','Transfer fees'),packaging:t('التغليف','Packaging'),other:t('أخرى','Other')});
 function drawExpenses(range){
  const rows=(adminData.adjustments||[]).filter(e=>!e.voided&&(!range.start_date||(e.incurred_on>=range.start_date&&e.incurred_on<=range.end_date)));

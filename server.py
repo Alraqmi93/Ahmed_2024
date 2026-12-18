@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 from datetime import date
 from delivery import GOVERNORATES, STANDARD_DELIVERY_FEES, WILAYAT_FEES, delivery_fee
 from order_edit import edit_order
-from order_expiry import delete_order_records, init_order_expiry, next_order_id, restock_order, start_order_expiry
+from order_expiry import delete_order_records, init_order_expiry, next_order_id, restock_order, restore_expired_order, start_order_expiry
 from product_offers import active_offer, oman_today, save_offer, unit_price as selling_price
 from product_photos import MAX_BODY, UPLOAD_PATTERN, save_uploads, valid_image_url
 from product_categories import normalize_categories,stored_categories
@@ -235,7 +235,7 @@ class Handler(BaseHTTPRequestHandler):
                     'threshold': THRESHOLD, 'important_orders': IMPORTANT_ORDERS, 'order_days': ORDER_DAYS,
                 }
                 from customers import customer_summary
-                data['customers'] = customer_summary(data['orders'])
+                data['customers'] = customer_summary([o for o in data['orders'] if o['status'] != 'expired'])
                 data['promos']=[dict(r) for r in c.execute('SELECT * FROM promos ORDER BY code')]
                 data['products']=[product_json(p) for p in data['products'] if not p['deleted']]
                 for purchase in data['purchases']:
@@ -307,7 +307,7 @@ class Handler(BaseHTTPRequestHandler):
                 if path == '/api/orders/whatsapp':
                     token=str(a.get('token',''))
                     if not token: return self.send(403,{'error':'Invalid order token'})
-                    row=c.execute('SELECT id FROM orders WHERE id=? AND payment_token=?',(int(a['id']),token)).fetchone()
+                    row=c.execute('SELECT id FROM orders WHERE id=? AND payment_token=? AND status<>\'expired\'',(int(a['id']),token)).fetchone()
                     if not row: return self.send(403,{'error':'Invalid order token'})
                     c.execute('UPDATE orders SET whatsapp_opened_at=COALESCE(whatsapp_opened_at,CURRENT_TIMESTAMP) WHERE id=?',(int(a['id']),))
                     c.commit()
@@ -520,6 +520,8 @@ class Handler(BaseHTTPRequestHandler):
                         order=c.execute('SELECT subtotal,discount,total,promo_code,delivery_fee FROM orders WHERE id=?',(int(a['id']),)).fetchone()
                         c.rollback()
                         return self.send(200,{**dict(order),'total_due':order['total']+(order['delivery_fee'] or 0)})
+                elif path == '/api/admin/order-restore':
+                    restore_expired_order(c, int(a['id']), a['version'])
                 elif path == '/api/admin/order-delete':
                     oid=int(a['id'])
                     c.execute('BEGIN IMMEDIATE')
@@ -556,7 +558,7 @@ class Handler(BaseHTTPRequestHandler):
                     if status not in ['new','confirmed','paid','completed','cancelled']: raise ValueError('حالة غير صالحة')
                     c.execute('BEGIN IMMEDIATE')
                     old=c.execute('SELECT status FROM orders WHERE id=?',(oid,)).fetchone()
-                    if not old: raise ValueError('الطلب غير موجود')
+                    if not old or old['status']=='expired': raise ValueError('الطلب غير موجود')
                     if status=='completed' and old['status'] not in ('paid','completed') and a.get('payment_verified') is not True:
                         raise ValueError('Verify the bank transfer before completing the order / تحقّق من التحويل أولاً')
                     if old['status']=='cancelled' and status!='cancelled': raise ValueError('أنشئ طلباً جديداً بعد الإلغاء')

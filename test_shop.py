@@ -284,15 +284,22 @@ class ShopTest(unittest.TestCase):
                 expire_unpaid_orders(db)
             with db:
                 expire_unpaid_orders(db)
-            self.assertEqual(db.execute('SELECT count(*) FROM lines WHERE order_id IN (?,?)',(confirmed,new)).fetchone()[0],0)
-            self.assertIsNone(db.execute("SELECT order_id FROM adjustments WHERE category='test' AND amount=1").fetchone()[0])
+            self.assertEqual(db.execute('SELECT count(*) FROM lines WHERE order_id IN (?,?)',(confirmed,new)).fetchone()[0],2)
+            self.assertEqual(db.execute("SELECT order_id FROM adjustments WHERE category='test' AND amount=1").fetchone()[0],new)
             with db:
                 db.execute('DELETE FROM adjustments WHERE category=? AND amount=1',('test',))
                 self.assertGreater(next_order_id(db),new)
-        remaining={row['id'] for row in self.call('/api/admin')['orders']}
-        self.assertTrue({fresh,paid,cancelled,reopened}<=remaining)
-        self.assertFalse({confirmed,new}&remaining)
+        orders={row['id']:row for row in self.call('/api/admin')['orders']}
+        self.assertTrue({fresh,paid,cancelled,reopened}<=orders.keys())
+        self.assertEqual([orders[oid]['status'] for oid in (confirmed,new)],['expired','expired'])
         self.assertEqual(stock(),before+2)
+        self.call('/api/admin/order-restore',{'id':new,'version':orders[new]['edit_version']})
+        with closing(sqlite3.connect(Path(self.tmp.name)/'shop.sqlite3')) as db, db:
+            db.row_factory=sqlite3.Row
+            expire_unpaid_orders(db)
+            self.assertEqual(db.execute('SELECT status FROM orders WHERE id=?',(new,)).fetchone()[0],'new')
+        self.assertEqual(stock(),before+1)
+        self.call('/api/admin/status',{'id':new,'status':'cancelled'})
         for oid in (fresh,paid,reopened):
             self.call('/api/admin/status',{'id':oid,'status':'cancelled'})
 
