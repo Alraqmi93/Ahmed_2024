@@ -191,7 +191,7 @@ def save_order_action(path, a):
     for attempt in range(6):
         try:
             with closing(db()) as c, c:
-                c.execute('PRAGMA busy_timeout=1500')
+                c.execute(f'PRAGMA busy_timeout={1500 if attempt == 0 else 3500}')
                 return apply_order_action(c, path, a)
         except sqlite3.OperationalError as error:
             if getattr(error, 'sqlite_errorcode', 0) & 255 != sqlite3.SQLITE_BUSY:

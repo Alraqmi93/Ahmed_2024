@@ -49,9 +49,13 @@ def archive_order(c, order_id, *, restock):
 
 
 def expire_unpaid_orders(c):
+    query = """SELECT id FROM orders WHERE ever_paid=0 AND status IN ('new','confirmed')
+               AND COALESCE(expiry_restarted_at, created) <= datetime('now','-24 hours')"""
+    # Avoid taking a write lock on every idle poll. Recheck after acquiring it.
+    if not c.execute(query + ' LIMIT 1').fetchone():
+        return
     c.execute('BEGIN IMMEDIATE')
-    overdue = c.execute("""SELECT id FROM orders WHERE ever_paid=0 AND status IN ('new','confirmed')
-                           AND COALESCE(expiry_restarted_at, created) <= datetime('now','-24 hours') ORDER BY created""").fetchall()
+    overdue = c.execute(query + ' ORDER BY created').fetchall()
     for (order_id,) in overdue:
         c.execute('SAVEPOINT expire_order')
         try:
