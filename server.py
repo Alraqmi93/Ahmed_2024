@@ -595,6 +595,9 @@ class Handler(BaseHTTPRequestHandler):
                         c.execute('UPDATE orders SET payment_verified_at=COALESCE(payment_verified_at,completed_at,created,CURRENT_TIMESTAMP) WHERE id=?',(oid,))
                     if status=='completed' and old['status']!='completed':
                         c.execute('UPDATE orders SET completed_at=COALESCE(completed_at,CURRENT_TIMESTAMP) WHERE id=?',(oid,))
+                    saved = c.execute('SELECT id,status,edit_version,ever_paid,payment_verified_at,completed_at FROM orders WHERE id=?',(oid,)).fetchone()
+                    c.commit()
+                    return self.send(200,dict(saved))
                 else: return self.send(404,{'error':'Not found'})
             return self.send(200,{'ok':True})
         except sqlite3.OperationalError as error:

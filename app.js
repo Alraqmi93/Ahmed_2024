@@ -693,7 +693,36 @@ $('#admin-content').innerHTML=html;if(view==='visitors')loadStorefrontVisitors()
   await refresh();
   toast(t('تمت استعادة الطلب','Order restored'));
  }catch(error){button.disabled=false;toast(error.message)}
-});if($('#refresh-orders'))$('#refresh-orders').onclick=()=>refresh().catch(e=>toast(e.message));$$('[data-archive]').forEach(b=>b.onclick=async()=>{const p=a.products.find(p=>p.id===+b.dataset.archive);if(p.active&&!confirm(t('إخفاء المنتج عن العملاء؟ سيبقى في قائمة المخزون مع بياناته وطلباته.','Hide this product from customers? It stays in inventory with its details and order history.')))return;try{await api('/api/admin/archive',{id:p.id,active:!p.active});await refresh()}catch(e){toast(e.message)}});if($('#new-product'))$('#new-product').onclick=()=>productForm();$$('[data-edit]').forEach(b=>b.onclick=()=>productForm(a.products.find(p=>p.id===+b.dataset.edit)));if($('#new-purchase'))$('#new-purchase').onclick=purchaseForm;$$('[data-receive]').forEach(b=>b.onclick=async()=>{try{await receivePurchase(+b.dataset.receive)}catch(e){toast(e.message)}});$$('[data-status]').forEach(s=>s.onchange=async()=>{if(['paid','completed'].includes(s.value)&&!confirm(t('هل تحققت من استلام التحويل في حسابك البنكي؟','Have you verified receipt in your bank account?'))){renderAdmin();return}try{await api('/api/admin/status',{id:+s.dataset.status,status:s.value,payment_verified:s.value==='completed'});await refresh()}catch(e){toast(e.message);renderAdmin()}});if($('#bank-form'))$('#bank-form').onsubmit=async e=>{e.preventDefault();try{await api('/api/admin/settings',Object.fromEntries(new FormData(e.target)));settings=await api('/api/settings');renderAdmin();toast(t('تم الحفظ','Saved'))}catch(err){toast(err.message)}}}
+});if($('#refresh-orders'))$('#refresh-orders').onclick=()=>refresh().catch(e=>toast(e.message));$$('[data-archive]').forEach(b=>b.onclick=async()=>{const p=a.products.find(p=>p.id===+b.dataset.archive);if(p.active&&!confirm(t('إخفاء المنتج عن العملاء؟ سيبقى في قائمة المخزون مع بياناته وطلباته.','Hide this product from customers? It stays in inventory with its details and order history.')))return;try{await api('/api/admin/archive',{id:p.id,active:!p.active});await refresh()}catch(e){toast(e.message)}});if($('#new-product'))$('#new-product').onclick=()=>productForm();$$('[data-edit]').forEach(b=>b.onclick=()=>productForm(a.products.find(p=>p.id===+b.dataset.edit)));if($('#new-purchase'))$('#new-purchase').onclick=purchaseForm;$$('[data-receive]').forEach(b=>b.onclick=async()=>{try{await receivePurchase(+b.dataset.receive)}catch(e){toast(e.message)}});$$('[data-status]').forEach(select=>select.onchange=async()=>{
+ const order=a.orders.find(item=>item.id===Number(select.dataset.status));
+ const requestedStatus=select.value;
+ select.value=order.status;
+ if(requestedStatus===order.status)return;
+ if(['paid','completed'].includes(requestedStatus)&&!confirm(t('هل تحققت من استلام التحويل في حسابك البنكي؟','Have you verified receipt in your bank account?')))return;
+ const feedback=document.createElement('small');
+ feedback.setAttribute('role','status');
+ select.parentElement.querySelector('[data-order-status-feedback]')?.remove();
+ feedback.dataset.orderStatusFeedback='';
+ feedback.textContent=t('جارٍ حفظ الحالة…','Saving status…');
+ select.after(feedback);
+ select.disabled=true;
+ let saved;
+ try{
+  saved=await api('/api/admin/status',{id:order.id,status:requestedStatus,payment_verified:requestedStatus==='completed'});
+  if(saved.id!==order.id||saved.status!==requestedStatus)throw new Error(t('تعذّر تأكيد حفظ حالة الطلب. حدّث الصفحة.','Could not confirm the saved status. Refresh the page.'));
+ }catch(error){
+  select.disabled=false;
+  feedback.textContent=error.message;
+  feedback.setAttribute('role','alert');
+  return;
+ }
+ Object.assign(order,saved);
+ const current=adminData?.orders.find(item=>item.id===order.id);
+ if(current&&current.edit_version<=saved.edit_version)Object.assign(current,saved);
+ if(adminData)renderAdmin();
+ toast(t('تم حفظ حالة الطلب','Order status saved'));
+ if(adminData)refresh().catch(error=>toast(error.message));
+});if($('#bank-form'))$('#bank-form').onsubmit=async e=>{e.preventDefault();try{await api('/api/admin/settings',Object.fromEntries(new FormData(e.target)));settings=await api('/api/settings');renderAdmin();toast(t('تم الحفظ','Saved'))}catch(err){toast(err.message)}}}
 const costLabels=()=>({shipping:t('التوصيل','Shipping'),transfer:t('رسوم التحويل','Transfer fees'),packaging:t('التغليف','Packaging'),other:t('أخرى','Other')});
 function drawExpenses(range){
  const rows=(adminData.adjustments||[]).filter(e=>!e.voided&&(!range.start_date||(e.incurred_on>=range.start_date&&e.incurred_on<=range.end_date)));
