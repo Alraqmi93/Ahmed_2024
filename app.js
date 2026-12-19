@@ -698,7 +698,8 @@ $('#admin-content').innerHTML=html;if(view==='visitors')loadStorefrontVisitors()
  const requestedStatus=select.value;
  select.value=order.status;
  if(requestedStatus===order.status)return;
- if(['paid','completed'].includes(requestedStatus)&&!confirm(t('هل تحققت من استلام التحويل في حسابك البنكي؟','Have you verified receipt in your bank account?')))return;
+ const alreadyPaid=['paid','completed'].includes(order.status);
+ if(!alreadyPaid&&['paid','completed'].includes(requestedStatus)&&!confirm(t('هل تحققت من استلام التحويل في حسابك البنكي؟','Have you verified receipt in your bank account?')))return;
  const feedback=document.createElement('small');
  feedback.setAttribute('role','status');
  select.parentElement.querySelector('[data-order-status-feedback]')?.remove();
