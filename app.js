@@ -677,14 +677,14 @@ if(view==='visitors'){html='<section id="storefront-visitors" aria-live="polite"
 if(view==='expenses'){html=`<p>${t('جارٍ تحميل التكاليف…','Loading costs…')}</p>`}
 if(view==='settings'){html=`<h2>${t('إعدادات التحويل والدفع','Transfer & payment settings')}</h2><p class="notice">${t('عدّل البيانات هنا واضغط حفظ. يظهر التحويل برقم الهاتف أولاً، ثم الحساب البنكي. تُعرض هذه البيانات للعملاء ولا يتم خصم مبالغ تلقائياً.','Edit the details below and save. Phone transfer appears first, followed by bank transfer. Customers see these details; no automatic charges are made.')}</p><form id="bank-form">${[['whatsapp_number',t('رقم واتساب المتجر مع رمز الدولة (مثال: 96899192820)','Shop WhatsApp number with country code (e.g. 96899192820)')],['transfer_phone',t('رقم هاتف التحويل — الخيار الأول','Transfer phone number — first option')],['bank_name',t('اسم البنك','Bank name')],['bank_holder',t('اسم صاحب الحساب','Account holder')],['bank_account',t('رقم الحساب','Account number')],['bank_iban','IBAN'],['bank_swift',t('رمز SWIFT','SWIFT code')]].map(([k,v])=>`<label>${v}<input name="${k}" value="${esc(settings[k]||'')}" maxlength="200" dir="ltr" ${['transfer_phone','whatsapp_number'].includes(k)?'type="tel"':''}></label>`).join('')}${whatsappTemplateEditor()}<button type="submit">${t('حفظ إعدادات الدفع','Save payment settings')}</button></form><h3>${t('معاينة ما يظهر للعميل','Customer payment preview')}</h3>${bankInfo()}<p>${t('الدفع بالبطاقة يتطلب تكامل مزود دفع وحساب تاجر.','Card payments require a payment provider integration and a merchant account.')}</p>`}
 
-$('#admin-content').innerHTML=html;if(view==='visitors')loadStorefrontVisitors();$('[data-edit-order]').forEach(button=>button.onclick=()=>orderEditForm(a.orders.find(order=>order.id===+button.dataset.editOrder)));bindOrderActions(a.orders);if(view==='customers')bindCustomers();if(view==='promos')bindPromos();if(view==='inventory')bindInventory();if($('#order-filter'))$('#order-filter').onchange=e=>{orderFilter=e.target.value;renderAdmin()};if($('#order-search'))$('#order-search').oninput=e=>{
+$('#admin-content').innerHTML=html;if(view==='visitors')loadStorefrontVisitors();$$('[data-edit-order]').forEach(button=>button.onclick=()=>orderEditForm(a.orders.find(order=>order.id===+button.dataset.editOrder)));bindOrderActions(a.orders);if(view==='customers')bindCustomers();if(view==='promos')bindPromos();if(view==='inventory')bindInventory();if($('#order-filter'))$('#order-filter').onchange=e=>{orderFilter=e.target.value;renderAdmin()};if($('#order-search'))$('#order-search').oninput=e=>{
  const caret=e.target.selectionStart;
  orderSearch=e.target.value;
  renderAdmin();
  const search=$('#order-search');
  search.focus();
  search.setSelectionRange(caret,caret);
-};$('[data-restore-order]').forEach(button=>button.onclick=async()=>{
+};$$('[data-restore-order]').forEach(button=>button.onclick=async()=>{
  const order=a.orders.find(item=>item.id===+button.dataset.restoreOrder);
  button.disabled=true;
  try{
