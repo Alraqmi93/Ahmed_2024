@@ -186,6 +186,57 @@ def whole_quantity(value, minimum=0, maximum=100000):
     except InvalidOperation:
         raise ValueError('Quantity must be a whole number / الكمية يجب أن تكون عدداً صحيحاً')
 
+def save_order_action(path, a):
+    # Roll back and close before retrying. Recheck versions on every attempt.
+    for attempt in range(6):
+        try:
+            with closing(db()) as c, c:
+                c.execute('PRAGMA busy_timeout=1500')
+                return apply_order_action(c, path, a)
+        except sqlite3.OperationalError as error:
+            if getattr(error, 'sqlite_errorcode', 0) & 255 != sqlite3.SQLITE_BUSY:
+                raise
+            if attempt == 5:
+                return 503, {'error':'قاعدة البيانات مشغولة. لم يتم حفظ التغيير. حدّث الطلبات وحاول مجدداً. / Database busy. Change not saved. Refresh orders and try again.'}
+            time.sleep(0.05 * (attempt + 1))
+
+
+def apply_order_action(c, path, a):
+    if path == '/api/admin/order-restore':
+        restore_expired_order(c, int(a['id']), a['version'])
+    elif path == '/api/admin/order-delete':
+        oid=int(a['id'])
+        c.execute('BEGIN IMMEDIATE')
+        order=c.execute('SELECT status,edit_version,ever_paid FROM orders WHERE id=? AND status<>"expired"',(oid,)).fetchone()
+        if not order:
+            return (404,{'error':'الطلب غير موجود / Order not found'})
+        if order['edit_version']!=a['version']:
+            return (409,{'error':'تغيّر الطلب. حدّث الصفحة وحاول مجدداً / Order changed. Refresh and try again'})
+        restock=order['status'] in ('new','confirmed') and not order['ever_paid']
+        archive_order(c,oid,restock=restock)
+    elif path == '/api/admin/order-bulk':
+        action=a['action']; selection=a['orders']
+        if action not in ('delete','cancel') or not isinstance(selection,list) or not selection:
+            raise ValueError('Select orders and an action / اختر الطلبات والإجراء')
+        requested={int(item['id']):item['version'] for item in selection}
+        c.execute('BEGIN IMMEDIATE')
+        changed=[]; skipped=[]
+        for oid,version in requested.items():
+            order=c.execute('SELECT status,edit_version,ever_paid FROM orders WHERE id=? AND status<>"expired"',(oid,)).fetchone()
+            if not order or order['edit_version']!=version or (action=='cancel' and order['status']=='cancelled'):
+                skipped.append(oid)
+                continue
+            if action=='delete':
+                restock=order['status'] in ('new','confirmed') and not order['ever_paid']
+                archive_order(c,oid,restock=restock)
+            else:
+                restock_order(c,oid)
+                c.execute("UPDATE orders SET status='cancelled',edit_version=edit_version+1 WHERE id=?",(oid,))
+            changed.append(oid)
+        return (200,{'changed':changed,'skipped':skipped})
+    return 200, {'ok':True}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_): pass
     def send(self, code, obj):
@@ -327,6 +378,8 @@ class Handler(BaseHTTPRequestHandler):
                 if 'session' in cookie: SESSIONS.pop(cookie['session'].value,None)
                 return self.send(200,{})
             if path not in ('/api/orders','/api/orders/whatsapp','/api/promos/quote') and not self.admin(): return self.send(401,{'error':'يرجى تسجيل الدخول'})
+            if path in ('/api/admin/order-restore','/api/admin/order-delete','/api/admin/order-bulk'):
+                return self.send(*save_order_action(path, a))
             with closing(db()) as c, c:
                 if path == '/api/orders/whatsapp':
                     token=str(a.get('token',''))
@@ -544,39 +597,6 @@ class Handler(BaseHTTPRequestHandler):
                         order=c.execute('SELECT subtotal,discount,total,promo_code,delivery_fee FROM orders WHERE id=?',(int(a['id']),)).fetchone()
                         c.rollback()
                         return self.send(200,{**dict(order),'total_due':order['total']+(order['delivery_fee'] or 0)})
-                elif path == '/api/admin/order-restore':
-                    restore_expired_order(c, int(a['id']), a['version'])
-                elif path == '/api/admin/order-delete':
-                    oid=int(a['id'])
-                    c.execute('BEGIN IMMEDIATE')
-                    order=c.execute('SELECT status,edit_version,ever_paid FROM orders WHERE id=? AND status<>"expired"',(oid,)).fetchone()
-                    if not order:
-                        return self.send(404,{'error':'الطلب غير موجود / Order not found'})
-                    if order['edit_version']!=a['version']:
-                        return self.send(409,{'error':'تغيّر الطلب. حدّث الصفحة وحاول مجدداً / Order changed. Refresh and try again'})
-                    restock=order['status'] in ('new','confirmed') and not order['ever_paid']
-                    archive_order(c,oid,restock=restock)
-                elif path == '/api/admin/order-bulk':
-                    action=a['action']; selection=a['orders']
-                    if action not in ('delete','cancel') or not isinstance(selection,list) or not selection:
-                        raise ValueError('Select orders and an action / اختر الطلبات والإجراء')
-                    requested={int(item['id']):item['version'] for item in selection}
-                    c.execute('BEGIN IMMEDIATE')
-                    changed=[]; skipped=[]
-                    for oid,version in requested.items():
-                        order=c.execute('SELECT status,edit_version,ever_paid FROM orders WHERE id=? AND status<>"expired"',(oid,)).fetchone()
-                        if not order or order['edit_version']!=version or (action=='cancel' and order['status']=='cancelled'):
-                            skipped.append(oid)
-                            continue
-                        if action=='delete':
-                            restock=order['status'] in ('new','confirmed') and not order['ever_paid']
-                            archive_order(c,oid,restock=restock)
-                        else:
-                            restock_order(c,oid)
-                            c.execute("UPDATE orders SET status='cancelled',edit_version=edit_version+1 WHERE id=?",(oid,))
-                        changed.append(oid)
-                    c.commit()
-                    return self.send(200,{'changed':changed,'skipped':skipped})
                 elif path == '/api/admin/status':
                     status=a['status']; oid=int(a['id'])
                     if status not in ['new','confirmed','paid','completed','cancelled']: raise ValueError('حالة غير صالحة')

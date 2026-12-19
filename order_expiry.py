@@ -66,10 +66,14 @@ def expire_unpaid_orders(c):
 def restore_expired_order(c, order_id, version):
     c.execute('BEGIN IMMEDIATE')
     order = c.execute('SELECT status, edit_version, previous_status, ever_paid FROM orders WHERE id=?', (order_id,)).fetchone()
-    if not order or order['status'] != 'expired' or order['edit_version'] != version:
+    if not order or order['status'] not in ('expired','cancelled') or order['edit_version'] != version:
         raise ValueError('Order changed. Refresh and try again / تغيّر الطلب. حدّث الصفحة وحاول مجدداً')
     status = order['previous_status'] or 'new'
-    if status in ('new', 'confirmed') and not order['ever_paid']:
+    # Older cancellations released stock, even if the order had once been paid.
+    if order['status']=='cancelled' or status=='cancelled':
+        status = 'new'
+        reserve_order(c, order_id)
+    elif status in ('new', 'confirmed') and not order['ever_paid']:
         reserve_order(c, order_id)
     c.execute('''UPDATE orders SET status=?, previous_status=NULL, expiry_restarted_at=CURRENT_TIMESTAMP,
                  edit_version=edit_version+1 WHERE id=?''', (status, order_id))

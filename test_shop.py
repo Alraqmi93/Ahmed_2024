@@ -376,10 +376,33 @@ class ShopTest(unittest.TestCase):
 
                 restore={'id':oid,'version':orders()[oid]['edit_version']}
                 self.call('/api/admin/order-restore',restore)
-                self.assertEqual(orders()[oid]['status'],status)
+                self.assertEqual(orders()[oid]['status'],'new' if status=='cancelled' else status)
                 with self.assertRaises(urllib.error.HTTPError):
                     self.call('/api/admin/order-restore',restore)
-                self.assertEqual(stock(),before)
+                self.assertEqual(stock(),before-int(status=='cancelled'))
+
+    def test_cancel_restore_and_busy_retry(self):
+        import sqlite3, threading
+        self.call('/api/login',{'password':self.password})
+        self.call('/api/admin/settings',{'transfer_phone':'90000000'})
+        product=next(p for p in self.call('/api/products') if p['stock'] and not p.get('options'))
+        oid=self.call('/api/orders',dict(customer='Lock test',phone='90000000',address='Test',
+            wilayat='مسقط',delivery_method='home',items=[dict(id=product['id'],quantity=1)]))['id']
+        self.call('/api/admin/status',dict(id=oid,status='cancelled'))
+        self.call('/api/admin/order-restore',dict(id=oid,version=1))
+        def hold_lock():
+            with sqlite3.connect(Path(self.tmp.name)/'shop.sqlite3') as db:
+                db.execute('BEGIN IMMEDIATE')
+                ready.set()
+                time.sleep(2)
+        ready=threading.Event()
+        thread=threading.Thread(target=hold_lock)
+        thread.start()
+        self.assertTrue(ready.wait(3))
+        result=self.call('/api/admin/order-bulk',dict(action='delete',orders=[dict(id=oid,version=2)]))
+        thread.join()
+        self.assertEqual(result['changed'],[oid])
+        self.assertEqual(next(p['stock'] for p in self.call('/api/products') if p['id']==product['id']),product['stock'])
 
     def test_order_edit_previews_applies_and_removes_promo(self):
         self.call('/api/login',{'password':self.password})
