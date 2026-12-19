@@ -151,6 +151,16 @@ def init():
             group_first_words_books(c)
             group_little_touch_books(c)
         init_order_expiry(c)
+        c.execute("""CREATE TABLE IF NOT EXISTS storefront_visitors (
+            day TEXT NOT NULL,
+            browser_id TEXT NOT NULL,
+            PRIMARY KEY (day, browser_id)
+        ) WITHOUT ROWID""")
+        c.execute("""CREATE TABLE IF NOT EXISTS storefront_visitor_tracking (
+            id INTEGER PRIMARY KEY CHECK(id=1),
+            started_on TEXT NOT NULL
+        )""")
+        c.execute('INSERT OR IGNORE INTO storefront_visitor_tracking VALUES(1,?)', (str(oman_today()),))
         clear_owner_test_orders_and_promos(c)
 
 PRICE_CHARACTERS = str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٫,', '01234567890123456789..')
@@ -207,6 +217,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, rows)
         if path.startswith('/api/admin'):
             if not self.admin(): return self.send(401, {'error':'يرجى تسجيل الدخول'})
+            if path == '/api/admin/visitors':
+                with closing(db()) as c, c:
+                    started_on = c.execute('SELECT started_on FROM storefront_visitor_tracking WHERE id=1').fetchone()[0]
+                    days = [dict(row) for row in c.execute("""SELECT day, COUNT(*) AS visitors
+                        FROM storefront_visitors WHERE day >= date(?, '-89 days')
+                        GROUP BY day ORDER BY day""", (str(oman_today()),))]
+                    return self.send(200, {'started_on': started_on, 'today': str(oman_today()), 'days': days})
             if path == '/api/admin/product-sales':
                 from product_sales import product_sales
                 query=parse_qs(urlsplit(self.path).query)
@@ -288,6 +305,13 @@ class Handler(BaseHTTPRequestHandler):
             if length > 128000: return self.send(413, {'error':'Request too large'})
             a = json.loads(self.rfile.read(length))
             path = self.path
+            if path == '/api/storefront-visit':
+                visitor = a.get('browser_id') if isinstance(a, dict) else None
+                if not isinstance(visitor, str) or not re.fullmatch(r'[a-f0-9]{32}', visitor):
+                    return self.send(400, {'error': 'Invalid visitor ID'})
+                with closing(db()) as c, c:
+                    c.execute('INSERT OR IGNORE INTO storefront_visitors VALUES(?,?)', (str(oman_today()), visitor))
+                return self.send(200, {'ok': True})
             if path == '/api/login':
                 ip=self.client_address[0]; recent=[t for t in ATTEMPTS.get(ip,[]) if t>time.time()-300]
                 ATTEMPTS[ip]=recent

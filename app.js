@@ -610,7 +610,7 @@ function orderMatches(order,cancelled,filter,query){
   (filter==='unpaid'&&isUnpaidOrder(order))||(filter==='whatsapp'&&order.whatsapp_opened_at)||
   (['paid','completed'].includes(filter)&&order.status===filter);
 }
-function renderAdmin(){const a=adminData;$('#admin').classList.toggle('admin-orders-wide',view==='orders'||view==='cancelled-orders'||view==='deleted-orders');$('#admin h1').textContent=t('إدارة المتجر','Shop management');$('#logout').textContent=t('تسجيل الخروج','Sign out');$('#admin>p').textContent=t('يُحسب الربح الإجمالي من المبيعات المكتملة والتكاليف المعروفة، ويشمل صافي الربح المصاريف والدخل الإضافي المسجلين. تُستبعد الطلبات ذات التكلفة المجهولة من الربح، لذا يبقى الربح غير مكتمل حتى تُعرف تكاليفها. يتم التحقق من التحويلات يدوياً.','Gross profit uses completed sales and known product costs. Net profit also includes the expenses and extra income you record. Unknown-cost orders are excluded from profit, so the profit figure is incomplete until their costs are known. Transfers are verified manually.');const tabs={inventory:t('المخزون','Inventory'),'low-stock':t('المخزون المنخفض','Low stock'),orders:t('طلبات العملاء','Customer orders'),'cancelled-orders':t('الطلبات الملغاة','Cancelled orders'),'deleted-orders':t('الطلبات المحذوفة','Deleted orders'),customers:t('العملاء','Customers'),purchases:t('مشتريات الموردين','Supplier purchases'),promos:t('رموز الخصم','Promo codes'),expenses:t('التكاليف الإضافية','Additional costs'),analysis:t('الأكثر مبيعاً والمواسم','Bestsellers & seasons'),settings:t('إعدادات الدفع','Payment settings')};const newCount=a.orders.filter(isNewOrder).length;
+function renderAdmin(){const a=adminData;$('#admin').classList.toggle('admin-orders-wide',view==='orders'||view==='cancelled-orders'||view==='deleted-orders');$('#admin h1').textContent=t('إدارة المتجر','Shop management');$('#logout').textContent=t('تسجيل الخروج','Sign out');$('#admin>p').textContent=t('يُحسب الربح الإجمالي من المبيعات المكتملة والتكاليف المعروفة، ويشمل صافي الربح المصاريف والدخل الإضافي المسجلين. تُستبعد الطلبات ذات التكلفة المجهولة من الربح، لذا يبقى الربح غير مكتمل حتى تُعرف تكاليفها. يتم التحقق من التحويلات يدوياً.','Gross profit uses completed sales and known product costs. Net profit also includes the expenses and extra income you record. Unknown-cost orders are excluded from profit, so the profit figure is incomplete until their costs are known. Transfers are verified manually.');const tabs={inventory:t('المخزون','Inventory'),'low-stock':t('المخزون المنخفض','Low stock'),orders:t('طلبات العملاء','Customer orders'),'cancelled-orders':t('الطلبات الملغاة','Cancelled orders'),'deleted-orders':t('الطلبات المحذوفة','Deleted orders'),customers:t('العملاء','Customers'),purchases:t('مشتريات الموردين','Supplier purchases'),promos:t('رموز الخصم','Promo codes'),expenses:t('التكاليف الإضافية','Additional costs'),visitors:t('زوار المتجر','Store visitors'),analysis:t('الأكثر مبيعاً والمواسم','Bestsellers & seasons'),settings:t('إعدادات الدفع','Payment settings')};const newCount=a.orders.filter(isNewOrder).length;
 $$('[data-view]').forEach(b=>{
  b.textContent=tabs[b.dataset.view];
  if(b.dataset.view==='orders'&&newCount){
@@ -673,10 +673,11 @@ if(view==='orders'||view==='cancelled-orders'||view==='deleted-orders'){
 
 if(view==='purchases'){html=`<button id="new-purchase">+ ${t('إضافة أمر شراء','Add purchase order')}</button><p class="notice">${t('تتبّع أوامر الشراء ثم سجّل الاستلام لإضافة المخزون وتحديث التكلفة بالمتوسط المرجّح.','Track purchase orders, then receive them to increase stock and update the weighted average unit cost.')}</p><div class="table-wrap"><table><thead><tr>${[t('المورد','Supplier'),t('المنتج','Product'),t('الكمية','Quantity'),t('التكلفة الإجمالية','Total cost'),t('التاريخ','Date'),t('الحالة','Status')].map(s=>`<th>${s}</th>`).join('')}</tr></thead><tbody>${a.purchases.map(p=>`<tr><td>${esc(p.supplier)}</td><td>${esc(pname(a.products.find(x=>x.id===p.product_id)||{name:p.product_name||'#'+p.product_id}))}${p.option_label?`<small>${esc(p.option_label)}</small>`:''}</td><td>${p.quantity}</td><td>${price(p.quantity*p.unit_cost)}</td><td><bdi>${esc(omanTimestamp(p.created))}</bdi></td><td>${p.status==='ordered'?`<button data-receive="${p.id}">${t('تسجيل الاستلام','Receive stock')}</button>`:t('مستلم','Received')}</td></tr>`).join('')}</tbody></table></div>`}
 if(view==='analysis'){html='<section id="sales-insights"></section>'}
+if(view==='visitors'){html='<section id="storefront-visitors" aria-live="polite"></section>'}
 if(view==='expenses'){html=`<p>${t('جارٍ تحميل التكاليف…','Loading costs…')}</p>`}
 if(view==='settings'){html=`<h2>${t('إعدادات التحويل والدفع','Transfer & payment settings')}</h2><p class="notice">${t('عدّل البيانات هنا واضغط حفظ. يظهر التحويل برقم الهاتف أولاً، ثم الحساب البنكي. تُعرض هذه البيانات للعملاء ولا يتم خصم مبالغ تلقائياً.','Edit the details below and save. Phone transfer appears first, followed by bank transfer. Customers see these details; no automatic charges are made.')}</p><form id="bank-form">${[['whatsapp_number',t('رقم واتساب المتجر مع رمز الدولة (مثال: 96899192820)','Shop WhatsApp number with country code (e.g. 96899192820)')],['transfer_phone',t('رقم هاتف التحويل — الخيار الأول','Transfer phone number — first option')],['bank_name',t('اسم البنك','Bank name')],['bank_holder',t('اسم صاحب الحساب','Account holder')],['bank_account',t('رقم الحساب','Account number')],['bank_iban','IBAN'],['bank_swift',t('رمز SWIFT','SWIFT code')]].map(([k,v])=>`<label>${v}<input name="${k}" value="${esc(settings[k]||'')}" maxlength="200" dir="ltr" ${['transfer_phone','whatsapp_number'].includes(k)?'type="tel"':''}></label>`).join('')}${whatsappTemplateEditor()}<button type="submit">${t('حفظ إعدادات الدفع','Save payment settings')}</button></form><h3>${t('معاينة ما يظهر للعميل','Customer payment preview')}</h3>${bankInfo()}<p>${t('الدفع بالبطاقة يتطلب تكامل مزود دفع وحساب تاجر.','Card payments require a payment provider integration and a merchant account.')}</p>`}
 
-$('#admin-content').innerHTML=html;$$('[data-edit-order]').forEach(button=>button.onclick=()=>orderEditForm(a.orders.find(order=>order.id===+button.dataset.editOrder)));bindOrderActions(a.orders);if(view==='customers')bindCustomers();if(view==='promos')bindPromos();if(view==='inventory')bindInventory();if($('#order-filter'))$('#order-filter').onchange=e=>{orderFilter=e.target.value;renderAdmin()};if($('#order-search'))$('#order-search').oninput=e=>{
+$('#admin-content').innerHTML=html;if(view==='visitors')loadStorefrontVisitors();$('[data-edit-order]').forEach(button=>button.onclick=()=>orderEditForm(a.orders.find(order=>order.id===+button.dataset.editOrder)));bindOrderActions(a.orders);if(view==='customers')bindCustomers();if(view==='promos')bindPromos();if(view==='inventory')bindInventory();if($('#order-filter'))$('#order-filter').onchange=e=>{orderFilter=e.target.value;renderAdmin()};if($('#order-search'))$('#order-search').oninput=e=>{
  const caret=e.target.selectionStart;
  orderSearch=e.target.value;
  renderAdmin();
@@ -991,3 +992,42 @@ async function loadProductSales(){
  result.innerHTML=`<p><strong>${esc(lang==='en'&&data.name_en?data.name_en:data.name)}</strong> · ${data.start_date?data.start_date+' → '+data.end_date:t('كل الفترات','All time')}</p><div class="metrics"><div>${t('القطع المباعة','Units sold')}<strong data-product-stat="units">${data.units}</strong></div><div>${t('الطلبات المكتملة التي تضمنت المنتج','Completed orders containing product')}<strong data-product-stat="orders">${data.orders}</strong></div><div>${t('مبيعات المنتج بعد الخصم','Product sales after discounts')}<strong data-product-stat="revenue">${price(data.revenue)}</strong></div></div><p class="inventory-note">${t('تُستخدم تواريخ إكمال الطلبات. التوصيل غير داخل في مبيعات المنتج.','Uses order completion dates. Delivery is excluded from product sales.')}${data.legacy_order_dates?' '+t('بعض السجلات القديمة تستخدم تاريخ الإنشاء لغياب تاريخ الإكمال.','Some older records use creation dates because completion dates are unavailable.'):''}</p>`;
  }catch(error){if(ticket===itemSalesRequest&&adminData)result.innerHTML=`<p class="notice">${esc(error.message)}</p>`}finally{if(ticket===itemSalesRequest)result.removeAttribute('aria-busy')}
 }
+
+async function recordStorefrontVisit(){
+ try{
+  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Muscat',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const previous=JSON.parse(localStorage.getItem('storefront-visit')||'null');
+  if(previous?.day===day&&previous.sent)return;
+  const browserId=previous?.day===day?previous.id:crypto.randomUUID().replaceAll('-','');
+  localStorage.setItem('storefront-visit',JSON.stringify({day,id:browserId,sent:false}));
+  await api('/api/storefront-visit',{browser_id:browserId});
+  localStorage.setItem('storefront-visit',JSON.stringify({day,id:browserId,sent:true}));
+ }catch{}
+}
+
+let storefrontVisitorRange=30;
+async function loadStorefrontVisitors(){
+ const panel=$('#storefront-visitors');
+ panel.textContent=t('جارٍ تحميل أعداد الزوار…','Loading visitor counts…');
+ try{
+  const data=await api('/api/admin/visitors');
+  const counts=new Map(data.days.map(row=>[row.day,row.visitors]));
+  const today=Date.parse(data.today);
+  const dates=Array.from({length:90},(_,index)=>new Date(today-(89-index)*86400000).toISOString().slice(0,10))
+   .filter(day=>day>=data.started_on);
+  const draw=()=>{
+   const rows=dates.slice(-storefrontVisitorRange).map(day=>({day,count:counts.get(day)||0}));
+   const peak=Math.max(1,...rows.map(row=>row.count));
+   panel.innerHTML=`<h2>${t('زوار المتجر يومياً','Daily storefront visitors')}</h2>
+    <p>${t('يُحسب كل متصفح مرة واحدة يومياً بتوقيت مسقط. بدأ التسجيل في','Each browser counts once per day in Muscat time. Tracking started on')} <bdi>${esc(data.started_on)}</bdi>.</p>
+    <label>${t('الفترة','Date range')} <select id="visitor-range">${[7,30,90].map(n=>`<option value="${n}" ${n===storefrontVisitorRange?'selected':''}>${n} ${t('أيام','days')}</option>`).join('')}</select></label>
+    <button type="button" id="visitor-refresh">${t('تحديث','Refresh')}</button>
+    <table><thead><tr><th scope="col">${t('التاريخ','Date')}</th><th scope="col">${t('عدد الزوار','Visitors')}</th></tr></thead>
+    <tbody>${rows.slice().reverse().map(({day,count})=>`<tr><th scope="row"><bdi>${day}</bdi></th><td><meter min="0" max="${peak}" value="${count}" style="width:min(60%, 22rem)" aria-label="${t('الزوار','Visitors')}"></meter> <strong>${count}</strong></td></tr>`).join('')}</tbody></table>`;
+   panel.querySelector('#visitor-range').onchange=event=>{storefrontVisitorRange=Number(event.target.value);draw()};
+   panel.querySelector('#visitor-refresh').onclick=loadStorefrontVisitors;
+  };
+  draw();
+ }catch(error){panel.textContent=error.message}
+}
+recordStorefrontVisit();
