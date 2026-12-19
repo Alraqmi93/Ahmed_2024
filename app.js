@@ -521,7 +521,7 @@ function confirmOrderAction(orders,action){
  const label=deleting?t('حذف الطلبات','Delete orders'):t('إلغاء الطلبات','Cancel orders');
  const target=orders.length===1?`#${orders[0].id}`:`${orders.length} ${t('طلبات','orders')}`;
  const summary=deleting
-  ?t('سيُحذف الطلب نهائياً من السجل. تعود الكميات المحجوزة في الطلبات غير المدفوعة إلى المخزون.','Deletion permanently removes orders from the records. Reserved items from unpaid orders return to stock.')
+  ?t('يمكن استعادة الطلبات من تبويب الطلبات المحذوفة. تعود الكميات المحجوزة في الطلبات غير المدفوعة إلى المخزون.','You can restore these orders from Deleted orders. Reserved items from unpaid orders return to stock.')
   :t('تُنقل الطلبات إلى تبويب الطلبات الملغاة وتعود الكميات إلى المخزون.','Orders move to the Cancelled orders tab and their items return to stock.');
  modal(`<h2>${label} · <bdi>${target}</bdi></h2><p>${summary}</p>
   <form id="confirm-order-action" class="order-confirm">
@@ -543,7 +543,9 @@ function confirmOrderAction(orders,action){
    for(const id of [...result.changed,...result.skipped])selectedOrderIds.delete(id);
    const changed=new Set(result.changed);
    if(deleting){
-    adminData.orders=adminData.orders.filter(order=>!changed.has(order.id));
+    for(const order of adminData.orders){
+     if(changed.has(order.id)){order.previous_status=order.status;order.status='expired';order.edit_version++}
+    }
    }else{
     for(const order of adminData.orders){
      if(changed.has(order.id)){order.status='cancelled';order.edit_version++}
@@ -662,7 +664,7 @@ if(view==='orders'||view==='cancelled-orders'||view==='deleted-orders'){
     `${price(order.total)}${order.delivery_fee!=null?`<small>${t('رسوم التوصيل','Delivery fee')}: ${price(order.delivery_fee)}<br>${t('الإجمالي شامل التوصيل','Total including delivery')}: ${price(order.total+order.delivery_fee)}</small>`:''}${order.discount?`<small>${t('خصم','Discount')}: ${price(order.discount)} · ${esc(order.promo_code)}</small>`:''}${order.cost_known?'':`<small class="low">${t('تكلفة غير معروفة: الربح غير محسوب','Unknown cost: profit excluded')}</small>`}`,
     `${order.whatsapp_opened_at?t('ضغط متابعة واتساب','Clicked WhatsApp'):t('وصل للدفع','Reached checkout')}<small><bdi>${esc(omanTimestamp(order.whatsapp_opened_at))}</bdi></small>`,
     `<div class="order-actions">
-     ${deleted?`<button type="button" data-restore-order="${order.id}">${t('استعادة الطلب','Restore order')}</button>`:`${cancelled?statuses().cancelled:`<button type="button" data-edit-order="${order.id}">${t('تعديل الطلب','Edit order')}</button><select data-status="${order.id}" aria-label="${t('حالة الطلب','Order status')} #${order.id}">${Object.entries(statuses()).map(([key,label])=>`<option value="${key}" ${order.status===key?'selected':''}>${label}</option>`).join('')}</select>`}
+     ${deleted?`<small>${statuses()[order.previous_status||"new"]}</small><button type="button" data-restore-order="${order.id}">${t('استعادة الطلب','Restore order')}</button>`:`${cancelled?statuses().cancelled:`<button type="button" data-edit-order="${order.id}">${t('تعديل الطلب','Edit order')}</button><select data-status="${order.id}" aria-label="${t('حالة الطلب','Order status')} #${order.id}">${Object.entries(statuses()).map(([key,label])=>`<option value="${key}" ${order.status===key?'selected':''}>${label}</option>`).join('')}</select>`}
      <button class="order-delete" type="button" data-delete-order="${order.id}">${t('حذف الطلب','Delete order')}</button>`}
     </div>`,
    ];
@@ -689,7 +691,7 @@ $('#admin-content').innerHTML=html;if(view==='visitors')loadStorefrontVisitors()
  button.disabled=true;
  try{
   await api('/api/admin/order-restore',{id:order.id,version:order.edit_version});
-  view='orders';orderFilter='all';orderSearch='';
+  view=order.previous_status==='cancelled'?'cancelled-orders':'orders';orderFilter='all';orderSearch='';
   await refresh();
   toast(t('تمت استعادة الطلب','Order restored'));
  }catch(error){button.disabled=false;toast(error.message)}

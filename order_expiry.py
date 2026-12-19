@@ -12,6 +12,8 @@ def init_order_expiry(c):
     if 'ever_paid' not in {row[1] for row in c.execute('PRAGMA table_info(orders)')}:
         c.execute('ALTER TABLE orders ADD COLUMN ever_paid INTEGER NOT NULL DEFAULT 0')
         c.execute("UPDATE orders SET ever_paid=1 WHERE status IN ('paid','completed') OR completed_at IS NOT NULL")
+    if 'previous_status' not in {row[1] for row in c.execute('PRAGMA table_info(orders)')}:
+        c.execute('ALTER TABLE orders ADD COLUMN previous_status TEXT')
     if 'expiry_restarted_at' not in {row[1] for row in c.execute('PRAGMA table_info(orders)')}:
         c.execute('ALTER TABLE orders ADD COLUMN expiry_restarted_at TEXT')
     c.execute('CREATE TABLE IF NOT EXISTS order_number (id INTEGER PRIMARY KEY CHECK(id=1), last_id INTEGER NOT NULL)')
@@ -39,13 +41,11 @@ def restock_order(c, order_id):
         adjust_stock(c,product_id,option_id,quantity,restock=True)
 
 
-def delete_order_records(c, order_id, *, restock):
+def archive_order(c, order_id, *, restock):
     if restock:
         restock_order(c,order_id)
-    c.execute('UPDATE order_number SET last_id=MAX(last_id,?) WHERE id=1',(order_id,))
-    c.execute('UPDATE adjustments SET order_id=NULL WHERE order_id=?',(order_id,))
-    c.execute('DELETE FROM lines WHERE order_id=?',(order_id,))
-    c.execute('DELETE FROM orders WHERE id=?',(order_id,))
+    c.execute("""UPDATE orders SET previous_status=status, status='expired',
+                 edit_version=edit_version+1 WHERE id=?""", (order_id,))
 
 
 def expire_unpaid_orders(c):
@@ -55,8 +55,7 @@ def expire_unpaid_orders(c):
     for (order_id,) in overdue:
         c.execute('SAVEPOINT expire_order')
         try:
-            restock_order(c, order_id)
-            c.execute("UPDATE orders SET status='expired', edit_version=edit_version+1 WHERE id=?", (order_id,))
+            archive_order(c, order_id, restock=True)
         except (ValueError, KeyError, TypeError, sqlite3.IntegrityError):
             c.execute('ROLLBACK TO expire_order')
             logging.getLogger(__name__).exception('Could not expire order %s',order_id)
@@ -66,9 +65,17 @@ def expire_unpaid_orders(c):
 
 def restore_expired_order(c, order_id, version):
     c.execute('BEGIN IMMEDIATE')
-    order = c.execute('SELECT status, edit_version FROM orders WHERE id=?', (order_id,)).fetchone()
+    order = c.execute('SELECT status, edit_version, previous_status, ever_paid FROM orders WHERE id=?', (order_id,)).fetchone()
     if not order or order['status'] != 'expired' or order['edit_version'] != version:
         raise ValueError('Order changed. Refresh and try again / تغيّر الطلب. حدّث الصفحة وحاول مجدداً')
+    status = order['previous_status'] or 'new'
+    if status in ('new', 'confirmed') and not order['ever_paid']:
+        reserve_order(c, order_id)
+    c.execute('''UPDATE orders SET status=?, previous_status=NULL, expiry_restarted_at=CURRENT_TIMESTAMP,
+                 edit_version=edit_version+1 WHERE id=?''', (status, order_id))
+
+
+def reserve_order(c, order_id):
     lines = c.execute('SELECT product_id, option_id, quantity FROM lines WHERE order_id=?', (order_id,)).fetchall()
     for product_id, option_id, quantity in lines:
         product = c.execute('SELECT * FROM products WHERE id=? AND deleted=0', (product_id,)).fetchone()
@@ -81,8 +88,6 @@ def restore_expired_order(c, order_id, version):
             raise ValueError(
                 f'Cannot reserve stock for item #{product_id} / تعذّر حجز مخزون المنتج #{product_id}'
             ) from error
-    c.execute("""UPDATE orders SET status='new', expiry_restarted_at=CURRENT_TIMESTAMP,
-                 edit_version=edit_version+1 WHERE id=?""", (order_id,))
 
 
 def start_order_expiry(connect):

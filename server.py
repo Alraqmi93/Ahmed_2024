@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 from datetime import date
 from delivery import GOVERNORATES, STANDARD_DELIVERY_FEES, WILAYAT_FEES, delivery_fee
 from order_edit import edit_order
-from order_expiry import delete_order_records, init_order_expiry, next_order_id, restock_order, restore_expired_order, start_order_expiry
+from order_expiry import archive_order, init_order_expiry, next_order_id, restock_order, restore_expired_order, start_order_expiry
 from product_offers import active_offer, oman_today, save_offer, unit_price as selling_price
 from product_photos import MAX_BODY, UPLOAD_PATTERN, save_uploads, valid_image_url
 from product_categories import normalize_categories,stored_categories
@@ -549,13 +549,13 @@ class Handler(BaseHTTPRequestHandler):
                 elif path == '/api/admin/order-delete':
                     oid=int(a['id'])
                     c.execute('BEGIN IMMEDIATE')
-                    order=c.execute('SELECT status,edit_version,ever_paid FROM orders WHERE id=?',(oid,)).fetchone()
+                    order=c.execute('SELECT status,edit_version,ever_paid FROM orders WHERE id=? AND status<>"expired"',(oid,)).fetchone()
                     if not order:
                         return self.send(404,{'error':'الطلب غير موجود / Order not found'})
                     if order['edit_version']!=a['version']:
                         return self.send(409,{'error':'تغيّر الطلب. حدّث الصفحة وحاول مجدداً / Order changed. Refresh and try again'})
                     restock=order['status'] in ('new','confirmed') and not order['ever_paid']
-                    delete_order_records(c,oid,restock=restock)
+                    archive_order(c,oid,restock=restock)
                 elif path == '/api/admin/order-bulk':
                     action=a['action']; selection=a['orders']
                     if action not in ('delete','cancel') or not isinstance(selection,list) or not selection:
@@ -564,13 +564,13 @@ class Handler(BaseHTTPRequestHandler):
                     c.execute('BEGIN IMMEDIATE')
                     changed=[]; skipped=[]
                     for oid,version in requested.items():
-                        order=c.execute('SELECT status,edit_version,ever_paid FROM orders WHERE id=?',(oid,)).fetchone()
+                        order=c.execute('SELECT status,edit_version,ever_paid FROM orders WHERE id=? AND status<>"expired"',(oid,)).fetchone()
                         if not order or order['edit_version']!=version or (action=='cancel' and order['status']=='cancelled'):
                             skipped.append(oid)
                             continue
                         if action=='delete':
                             restock=order['status'] in ('new','confirmed') and not order['ever_paid']
-                            delete_order_records(c,oid,restock=restock)
+                            archive_order(c,oid,restock=restock)
                         else:
                             restock_order(c,oid)
                             c.execute("UPDATE orders SET status='cancelled',edit_version=edit_version+1 WHERE id=?",(oid,))

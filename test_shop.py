@@ -337,7 +337,10 @@ class ShopTest(unittest.TestCase):
             {'id':first,'version':1},{'id':second,'version':0},{'id':paid,'version':1}]})
         self.assertEqual(deleted,{'changed':[first,paid],'skipped':[second]})
         self.assertEqual(bulk('delete',second),{'changed':[second],'skipped':[]})
-        self.assertFalse({first,second,paid}&set(orders()))
+        self.assertEqual([orders()[i]['status'] for i in (first,second,paid)],['expired']*3)
+        self.assertEqual(bulk('cancel',first),{'changed':[],'skipped':[first]})
+        self.call('/api/admin/order-restore',{'id':paid,'version':orders()[paid]['edit_version']})
+        self.assertEqual(orders()[paid]['status'],'paid')
         self.assertEqual(stock(),6)
 
     def test_delete_orders_in_any_status_with_correct_stock(self):
@@ -364,12 +367,19 @@ class ShopTest(unittest.TestCase):
                 self.assertEqual(stale.exception.code,409)
                 self.assertEqual(stock(),before)
                 self.call('/api/admin/order-delete',{'id':oid,'version':version})
-                self.assertNotIn(oid,orders())
+                self.assertEqual(orders()[oid]['status'],'expired')
                 self.assertEqual(stock(),before+returned)
                 with self.assertRaises(urllib.error.HTTPError) as missing:
                     self.call('/api/admin/order-delete',{'id':oid,'version':version})
                 self.assertEqual(missing.exception.code,404)
                 self.assertEqual(stock(),before+returned)
+
+                restore={'id':oid,'version':orders()[oid]['edit_version']}
+                self.call('/api/admin/order-restore',restore)
+                self.assertEqual(orders()[oid]['status'],status)
+                with self.assertRaises(urllib.error.HTTPError):
+                    self.call('/api/admin/order-restore',restore)
+                self.assertEqual(stock(),before)
 
     def test_order_edit_previews_applies_and_removes_promo(self):
         self.call('/api/login',{'password':self.password})
