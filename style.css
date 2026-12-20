@@ -106,3 +106,13 @@ body{background:var(--cream);color:var(--ink)}button{border-radius:10px}button:h
 .gift-fields textarea{min-height:70px;resize:vertical}
 .cart-line>div:first-child{min-width:0}
 @media(max-width:720px){#gift-card>div{width:100%}}
+
+.amount-control{position:relative;display:block;direction:ltr;min-width:0}
+.amount-control input[type=number]{appearance:textfield;width:100%;padding-right:46px;min-height:48px}
+.amount-control input::-webkit-inner-spin-button,.amount-control input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#gift-card .amount-control{max-width:200px}
+.amount-arrows{position:absolute;inset:1px 1px 1px auto;display:grid;width:38px;grid-template-rows:1fr 1fr}
+.amount-arrows button[data-unit]{background:#f4edf9;color:var(--purple);font-size:11px;padding:0;border:0;min-height:0;border-radius:0 8px 0 0}
+.amount-arrows button[data-unit]:last-child{border-radius:0 0 8px 0;border-top:1px solid #e3d5ed}
+.amount-arrows button[data-unit]:hover{background:#e5d6ef}
+@media(max-width:720px){#gift-card .amount-control{margin:auto;width:100%}}

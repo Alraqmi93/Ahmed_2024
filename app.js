@@ -98,6 +98,31 @@ function storefrontPrice(product,regular){
  return offer===null?price(regular):`<span class="offer-pricing"><del>${price(regular)}</del> <bdi>${price(offer)}</bdi> <span class="offer-label">${t('عرض','Offer')}</span></span>`;
 }
 const giftCard={id:-1,name:'بطاقة هدية',name_en:'Gift card'};
+// Keep decimal validation for typed amounts while stepping by one whole unit.
+function amountControl(input){
+ return `<span class="amount-control">${input}<span class="amount-arrows">
+  <button type="button" data-unit="1" aria-label="${t('زيادة بمقدار واحد','Increase by one')}">▲</button>
+  <button type="button" data-unit="-1" aria-label="${t('إنقاص بمقدار واحد','Decrease by one')}">▼</button>
+ </span></span>`;
+}
+function changeAmount(input,delta){
+ if(input.disabled||input.readOnly)return;
+ const min=input.min===''?-Infinity:Number(input.min);
+ const max=input.max===''?Infinity:Number(input.max);
+ const value=input.valueAsNumber;
+ const next=Number.isFinite(value)?Math.round(value*1000+delta*1000)/1000:delta;
+ input.value=String(Math.min(max,Math.max(min,next)));
+ for(const event of ['input','change'])input.dispatchEvent(new Event(event,{bubbles:true}));
+}
+document.addEventListener('click',event=>{
+ const button=event.target.closest('.amount-control [data-unit]');
+ if(button)changeAmount(button.closest('.amount-control').querySelector('input'),Number(button.dataset.unit));
+});
+document.addEventListener('keydown',event=>{
+ if(!event.target.matches('.amount-control input')||!['ArrowUp','ArrowDown'].includes(event.key))return;
+ event.preventDefault();
+ changeAmount(event.target,event.key==='ArrowUp'?1:-1);
+});
 function giftFields(){
  return `<div class="gift-fields">
   <label>${t('رقم هاتف المستلم (مطلوب)','Recipient phone number (required)')}
@@ -115,7 +140,7 @@ function renderGiftCard(){
   <img src="/gift-card.png" alt="${pname(giftCard)}">
   <div><h3>${pname(giftCard)}</h3>
   <label>${t('اختر القيمة بالريال العُماني (الحد الأدنى ١٠)','Choose an amount in OMR (minimum 10)')}
-  <input name="amount" type="number" inputmode="decimal" dir="ltr" min="10" max="100000" step="0.001" required value="10"></label></div>
+  ${amountControl('<input name="amount" type="number" inputmode="decimal" dir="ltr" min="10" max="100000" step="0.001" required value="10">')}</label></div>
   <button type="submit">${t('أضف إلى الحقيبة','Add to bag')}</button>`;
  for(const [key,value] of Object.entries(previous))form.elements[key].value=value;
  form.onsubmit=event=>{
@@ -840,7 +865,11 @@ function expenseForm(entry={}){
  categories();if(entry.category)form.elements.category.value=entry.category;form.elements.kind.onchange=categories;
  form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector('button[type=submit]');button.disabled=true;try{await api('/api/admin/adjustment',{...Object.fromEntries(new FormData(form)),id:entry.id});$('#modal').close();await refresh()}catch(error){toast(error.message);button.disabled=false}};
 }
-function field(name,label,value='',type='text',required=true){return `<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" ${type==='number'?`min="${name==='quantity'?1:0}" step="${['stock','quantity'].includes(name)?1:'0.001'}"`:''} ${required?'required':''}></label>`}
+function field(name,label,value='',type='text',required=true){
+ const input=`<input name="${name}" type="${type}" value="${esc(value)}" ${type==='number'?`min="${name==='quantity'?1:0}" step="${['stock','quantity'].includes(name)?1:'0.001'}"`:''} ${required?'required':''}>`;
+ const decimal=type==='number'&&!['stock','quantity'].includes(name);
+ return `<label>${label}${decimal?amountControl(input):input}</label>`;
+}
 function setupProductPhotos(form,p){
  let photos=[...productPhotos(p)],busy=false;
  const renderPhotos=()=>{$('#product-photo-previews').innerHTML=photos.map((url,index)=>`<div class="photo-edit-card"><img src="${esc(url)}" alt="${t('صورة المنتج','Product photo')} ${index+1}"><button type="button" data-main-photo="${index}" ${index===0?'disabled':''}>${index===0?t('الصورة الرئيسية','Main photo'):t('اجعلها الرئيسية','Make main')}</button><button type="button" data-remove-photo="${index}">${t('إزالة','Remove')}</button></div>`).join('')||`<p>${t('لم تُضف صور بعد','No photos added yet.')}</p>`;$$('[data-main-photo]').forEach(b=>b.onclick=()=>{const [image]=photos.splice(+b.dataset.mainPhoto,1);photos.unshift(image);renderPhotos()});$$('[data-remove-photo]').forEach(b=>b.onclick=()=>{photos.splice(+b.dataset.removePhoto,1);renderPhotos()})};
