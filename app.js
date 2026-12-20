@@ -98,23 +98,37 @@ function storefrontPrice(product,regular){
  return offer===null?price(regular):`<span class="offer-pricing"><del>${price(regular)}</del> <bdi>${price(offer)}</bdi> <span class="offer-label">${t('عرض','Offer')}</span></span>`;
 }
 const giftCard={id:-1,name:'بطاقة هدية',name_en:'Gift card'};
+function giftFields(){
+ return `<div class="gift-fields">
+  <label>${t('اسم المُرسل (مطلوب)','Sender name (required)')}
+   <input name="sender" dir="auto" maxlength="80" required pattern=".*\\S.*"></label>
+  <label>${t('رقم هاتف المستلم (اختياري)','Recipient phone number (optional)')}
+   <input name="recipient" type="tel" dir="ltr" maxlength="30" autocomplete="off"></label>
+  <label>${t('رسالة الإهداء (اختياري)','Gift message (optional)')}
+   <textarea name="message" dir="auto" rows="2" maxlength="400"></textarea></label>
+ </div>`;
+}
 function renderGiftCard(){
  const form=$('#gift-card');
- const previous=form.elements.amount?.value??'10';
+ const previous=Object.fromEntries(new FormData(form));
  form.innerHTML=`
   <img src="/gift-card.png" alt="${pname(giftCard)}">
   <div><h3>${pname(giftCard)}</h3>
   <label>${t('اختر القيمة بالريال العُماني (الحد الأدنى ١٠)','Choose an amount in OMR (minimum 10)')}
-  <input name="amount" type="number" inputmode="decimal" dir="ltr" min="10" max="100000" step="0.001" required></label></div>
+  <input name="amount" type="number" inputmode="decimal" dir="ltr" min="10" max="100000" step="0.001" required value="10"></label>${giftFields()}</div>
   <button type="submit">${t('أضف إلى الحقيبة','Add to bag')}</button>`;
- form.elements.amount.value=previous;
+ for(const [key,value] of Object.entries(previous))form.elements[key].value=value;
  form.onsubmit=event=>{
   event.preventDefault();
   const option_id=String(Math.round(form.elements.amount.valueAsNumber*1000));
-  const line=cart.find(row=>row.id===giftCard.id&&row.option_id===option_id);
+  const gift={};
+  for(const field of ['sender','recipient','message'])gift[field]=form.elements[field].value.trim();
+  const line=cart.find(row=>row.id===giftCard.id&&row.option_id===option_id&&
+   Object.keys(gift).every(key=>row[key]===gift[key]));
   if(line?.quantity>=100)return toast(t('الحد الأقصى ١٠٠ بطاقة','Maximum 100 cards per amount'));
   if(line)line.quantity++;
-  else cart.push({id:giftCard.id,quantity:1,option_id});
+  else cart.push({id:giftCard.id,quantity:1,option_id,...gift});
+  form.reset();
   updateCount();
   toast(t('أُضيفت إلى الحقيبة ♡','Added to your bag ♡'));
  };
@@ -205,7 +219,14 @@ function renderProductPage(){
 }
 
 $('#cart-open').onclick=showCart;
-function showCart(){cleanCart();let total=0;modal(`<h2>${t('حقيبة الاكتشافات','Your discovery bag')}</h2>${cart.map((line,index)=>{const item=cartInfo(line);total+=line.quantity*item.price;return `<div class="cart-line"><div>${esc(pname(item.p))}${item.label?`<small class="cart-option-label">${esc(item.label)}</small>`:''}<small> · ${storefrontPrice(item.p,item.regular)}</small></div><input aria-label="${t('الكمية','Quantity')}" type="number" min="1" max="${Math.min(item.stock,100)}" step="1" value="${line.quantity}" data-qty="${index}"><button data-remove="${index}">×</button></div>`}).join('')||`<p>${t('الحقيبة فارغة بعد','Your bag is waiting for a discovery.')}</p>`}${cart.length?`<h3>${t('المجموع','Total')}: ${price(total)}</h3><button id="checkout">${t('متابعة الطلب','Continue to order')}</button>`:''}`);$$('[data-remove]').forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.remove,1);showCart()});$$('[data-qty]').forEach(input=>input.onchange=()=>{const line=cart[+input.dataset.qty],item=cartInfo(line);line.quantity=Math.min(item.stock,100,Math.max(1,parseInt(input.value)||1));if(!line.quantity)cart.splice(+input.dataset.qty,1);showCart()});if($('#checkout'))$('#checkout').onclick=checkout}
+function showCart(){cleanCart();let total=0;modal(`<h2>${t('حقيبة الاكتشافات','Your discovery bag')}</h2>${cart.map((line,index)=>{const item=cartInfo(line);total+=line.quantity*item.price;return `<div class="cart-line"><div>${esc(pname(item.p))}${line.id===giftCard.id?giftFields():''}${item.label?`<small class="cart-option-label">${esc(item.label)}</small>`:''}<small> · ${storefrontPrice(item.p,item.regular)}</small></div><input aria-label="${t('الكمية','Quantity')}" type="number" min="1" max="${Math.min(item.stock,100)}" step="1" value="${line.quantity}" data-qty="${index}"><button data-remove="${index}">×</button></div>`}).join('')||`<p>${t('الحقيبة فارغة بعد','Your bag is waiting for a discovery.')}</p>`}${cart.length?`<h3>${t('المجموع','Total')}: ${price(total)}</h3><button id="checkout">${t('متابعة الطلب','Continue to order')}</button>`:''}`);$$('[data-remove]').forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.remove,1);showCart()});$$('[data-qty]').forEach(input=>input.onchange=()=>{const line=cart[+input.dataset.qty],item=cartInfo(line);line.quantity=Math.min(item.stock,100,Math.max(1,parseInt(input.value)||1));if(!line.quantity)cart.splice(+input.dataset.qty,1);showCart()});$$('.cart-line').forEach((row,index)=>{
+ const line=cart[index];
+ row.querySelectorAll('.gift-fields [name]').forEach(input=>{
+  input.value=line[input.name]||'';
+  input.oninput=()=>{line[input.name]=input.value.trim();updateCount()};
+ });
+});
+if($('#checkout'))$('#checkout').onclick=checkout}
 
 function bankInfo(){
 const row=(label,value)=>value?`<div class="payment-row"><span>${label}</span><div><bdi>${esc(value)}</bdi><button type="button" class="copy-payment" data-copy="${esc(value)}">${t('نسخ','Copy')}</button></div></div>`:'';
@@ -311,6 +332,11 @@ function whatsappPaymentUrl(message,paymentSettings){
 
 function checkout(){
  cleanCart();if(!cart.length){showCart();return}
+ if(cart.some(row=>row.id===giftCard.id&&!row.sender)){
+  showCart();
+  $('.cart-line [name=sender]:invalid')?.reportValidity();
+  return;
+ }
  if(!whatsappPaymentUrl('',settings))return modal(`<h2>${t('واتساب غير متاح حالياً','WhatsApp checkout is unavailable')}</h2><p>${t('يرجى المحاولة لاحقاً.','Please try again later.')}</p>`);
  if(!settings.transfer_phone&&!settings.bank_account&&!settings.bank_iban)return modal(`<h2>${t('الطلبات قريباً','Orders opening soon')}</h2><p>${t('يحتاج المتجر إلى إضافة بيانات التحويل قبل استقبال الطلبات.','The shop needs to configure transfer details before accepting orders.')}</p>`);
  modal(`<h2>${t('إتمام طلبك','Place your order')}</h2><p class="notice">${t('احفظ الطلب، ثم تابع إلى واتساب لإرسال الرسالة الجاهزة إلى المتجر. انتظر تأكيد المبلغ قبل التحويل.','Save your order, then continue to WhatsApp to send the prepared message. Wait for the shop to confirm the amount before transferring.')}</p><form id="checkout-form"><fieldset class="promo-checkout"><legend>${t('رمز خصم (اختياري)','Promo code (optional)')}</legend><label>${t('رمز الخصم','Promo code')}<input name="promo_code" maxlength="32" autocomplete="off" autocapitalize="characters" dir="ltr"></label><button type="button" id="apply-promo">${t('تطبيق الرمز','Apply code')}</button><div id="promo-status" role="status" aria-live="polite"></div></fieldset><label>${t('الاسم','Full name')}<input name="customer" required maxlength="150" autocomplete="name"></label><label>${t('رقم الهاتف','Phone number')}<input name="phone" type="tel" required maxlength="30" autocomplete="tel"></label><p class="notice">${t('نوصل طلباتكم داخل سلطنة عُمان فقط عبر جيناكم (Geenakum). اختر التوصيل للمنزل أو الاستلام من مكتب التوصيل. تظهر خيارات التوصيل ورسومها بعد اختيار الولاية.','We deliver only within Oman through Geenakum · جيناكم. Choose home delivery or delivery-office pickup. Available delivery methods and fees depend on your wilayat.')}</p><label>${t('الولاية','Wilayat')}<select name="wilayat" required><option value="">${t('اختر الولاية','Choose a wilayat')}</option>${wilayatOptions()}</select></label><label>${t('طريقة التوصيل','Delivery preference')}<select name="delivery_method" required disabled><option value="">${t('اختر الولاية أولاً','Choose a wilayat first')}</option></select></label><label><span id="delivery-address-label">${t('العنوان أو الولاية ومكتب التوصيل المفضل','Address or city and preferred delivery office')}</span><textarea name="address" required maxlength="1000" autocomplete="street-address"></textarea></label><div id="checkout-total" aria-live="polite"></div><button type="submit">${t('حفظ الطلب والمتابعة','Save order and continue')}</button></form>`);

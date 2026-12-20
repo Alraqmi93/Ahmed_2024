@@ -423,14 +423,26 @@ class Handler(BaseHTTPRequestHandler):
                     for item in items:
                         pid=int(item['id']); qty=whole_quantity(item['quantity'],1,100)
                         option_id=str(item.get('option_id') or '')
-                        if (pid,option_id) in seen: raise ValueError('كمية غير صالحة')
+                        if pid != -1 and (pid,option_id) in seen: raise ValueError('كمية غير صالحة')
                         seen.add((pid,option_id))
-                        # Virtual gift cards use their denomination in baisa as the option key.
+                        # Keep equally priced gifts distinct when editing saved orders.
                         if pid == -1:
                             if not re.fullmatch(r'[1-9][0-9]{4,8}',option_id) or int(option_id)>100000000:
                                 raise ValueError('Minimum gift card amount is 10 OMR / الحد الأدنى للبطاقة ١٠ ر.ع.')
                             card = dict(id=-1,name='بطاقة هدية',name_en='Gift card',cost=0,cost_known=False)
-                            lines.append((card,qty,dict(id=option_id,label=''),int(option_id)))
+                            details = []
+                            for key, title, limit in [('sender','المُرسل / From',80),
+                                                      ('recipient','هاتف المستلم / Recipient phone',30),
+                                                      ('message','رسالة / Message',400)]:
+                                value = item.get(key,'')
+                                if not isinstance(value,str) or len(value)>limit or '\x00' in value:
+                                    raise ValueError('Invalid gift details / بيانات الهدية غير صالحة')
+                                if key=='sender' and not value.strip():
+                                    raise ValueError('Sender name required / اسم المرسل مطلوب')
+                                if value.strip():
+                                    details.append(f'{title}: {value.strip()}')
+                            gift = dict(id=f'{option_id}-{len(lines)}',label=' · '.join(details))
+                            lines.append((card,qty,gift,int(option_id)))
                             continue
                         p=c.execute('SELECT * FROM products WHERE id=? AND active=1 AND deleted=0',(pid,)).fetchone()
                         if not p:raise ValueError('Product is unavailable')

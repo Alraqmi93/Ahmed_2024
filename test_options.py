@@ -83,14 +83,20 @@ class OptionTest(unittest.TestCase):
  def test_gift_card_amounts(self):
   self.call('/api/login',{'password':self.password})
   self.call('/api/admin/settings',{'transfer_phone':'90000000'})
-  def card(value):return {'id':-1,'option_id':value,'quantity':1}
+  def card(value):return {'sender':'Sara','id':-1,'option_id':value,'quantity':1}
   for value in ['9999','10000.5','-10000',None]:
    with self.assertRaises(urllib.error.HTTPError) as error:
     self.call('/api/promos/quote',{'items':[card(value)]})
    self.assertEqual(error.exception.code,400)
-  items=[card('10000'),card('15525')]
-  self.assertEqual(self.call('/api/promos/quote',{'items':items})['total'],25525)
+  for bad in [{'sender':'   '},{'message':'x'*401},{'recipient':'2'*31}]:
+   with self.assertRaises(urllib.error.HTTPError):
+    self.call('/api/promos/quote',{'items':[{**card('10000'),**bad}]})
+  items=[card('10000'),card('15525'),dict(card('10000'),sender='علي',recipient='+968 90000000',message='عيد سعيد')]
+  self.assertEqual(self.call('/api/promos/quote',{'items':items})['total'],35525)
   order=self.call('/api/orders',{'customer':'Test','phone':'90000001','address':'Muscat','delivery_method':'home','wilayat':'مسقط','items':items})
-  self.assertEqual([line['price'] for line in order['lines']],[10000,15525])
-  self.assertEqual(order['total'],25525)
+  self.assertEqual([line['price'] for line in order['lines']],[10000,15525,10000])
+  self.assertNotEqual(order['lines'][0]['option_id'],order['lines'][2]['option_id'])
+  saved=next(o for o in self.call('/api/admin')['orders'] if o['id']==order['id'])
+  self.assertTrue(any(all(v in line['option_label'] for v in ('علي','+968 90000000','عيد سعيد')) for line in saved['lines']))
+  self.assertEqual(order['total'],35525)
 if __name__=='__main__':unittest.main()
