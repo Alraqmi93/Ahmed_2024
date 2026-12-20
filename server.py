@@ -360,18 +360,7 @@ class Handler(BaseHTTPRequestHandler):
                 finally:UPLOAD_LOCK.release()
             if length <= 0: return self.send(400, {'error':'Request body required'})
             if length > 128000: return self.send(413, {'error':'Request too large'})
-            raw = self.rfile.read(length)
-            # One immutable deployment artifact. No invoice data in the public repository.
-            if self.path == '/deploy/cost-release':
-                import hashlib
-                digest = hashlib.sha256(raw).hexdigest()
-                if not hmac.compare_digest(digest,'d67995a4bac3b338d07b2d8aecccfa069b6c6c94b631e30d80b582599a0273c5'):
-                    return self.send(403,{'error':'Invalid release'})
-                _, entries, fees = json.loads(raw)
-                with closing(db()) as c, c:
-                    purchase_costs.apply_invoice(c,digest,entries,fees)
-                return self.send(200,{'applied':digest})
-            a = json.loads(raw)
+            a = json.loads(self.rfile.read(length))
             path = self.path
             if path == '/api/storefront-visit':
                 visitor = a.get('browser_id') if isinstance(a, dict) else None
