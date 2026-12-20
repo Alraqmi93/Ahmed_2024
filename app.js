@@ -135,21 +135,65 @@ function renderQuickCart(){
  bar.innerHTML=`<div class="quick-cart-summary"><strong>${t('في حقيبتك: ','In your cart: ')}${count} ${t('قطعة','items')}</strong><span>${t('مجموع المنتجات','Product subtotal')}: ${price(total)}</span></div><button type="button" id="quick-view-cart">${t('عرض الحقيبة','View cart')}</button><button type="button" id="quick-checkout">${t('إتمام الطلب','Checkout')} ←</button>`;
  $('#quick-view-cart').onclick=showCart;$('#quick-checkout').onclick=checkout;
 }
+// Option IDs and filenames stay stable when the gallery or options are reordered.
+const listingPhotos = {
+ 272: {"forest": ["0c0a0b247e284101a22ea59b.webp"], "baby-animals": ["399ab4343f81647dc8e31460.webp"], "seas": ["c107f55977bb3923a24dd530.webp"], "farm": ["8c54cb00f0e6768b17eed827.webp"]},
+ 286: {"farm": ["0373e948ebbbe465ca455eeb.webp"], "body": ["2f15dc4c4610fc887651bb9d.webp"]},
+ 351: {"dragon-81336": ["71a1a42797d4bf3e23ea8250.webp", "1343b9557ab6c0cc3113df5b.webp"], "dragon-81337": ["c02781dea1e3bc16ca987863.webp", "38d8da83c246a252c5c16e27.webp"], "dragon-81334": ["dfc259e53081aaca6f49d68a.webp", "90913139e96be843e83f113a.webp"], "dragon-81333": ["582faa2fa70042405ce239f1.webp", "702462851e321b4b8a5cd167.webp"], "dragon-81335": ["46a0fe1596dd6c4ab8e5f0a9.webp", "c93b1491decea5aef85668df.webp"], "dragon-81339": ["2316de6b961b25c0b2d01553.webp", "791f6504b481f233996ca80d.webp"], "dragon-81338": ["4a96920de7b52d1f6d25162d.webp", "8829dcd554f5c74e4839e9f3.webp"], "dragon-81332": ["9fd3e85ca88c45327adea5a1.webp", "fedcb098ad10e9764bcdd1d5.webp"]},
+ 365: {"panda": ["ca7bf8ce6b7d5ab045be5f3c.webp", "eef63d16823572fa17d63416.webp"], "rabbit": ["f82561ea8fd14321d276d9df.webp"], "cat": ["9389051852a91eaff92cd481.webp"], "kitten": ["15864e561f3b0f9e0ca27857.webp", "ae5e93fc4545c0a9624a4589.webp"]},
+ 444: {"numbers": ["36e822d946d60f439ad02977.webp", "9ea2c4530a35154fe91cbe08.webp"], "colors": ["1200dce9d230fa6258933d47.webp", "674cbe923517d7986c00959a.webp"], "alphabet": ["279dee76b4f8a3351a7329e7.webp", "89995822d80d2ea741c8e388.webp"]},
+ 462: {"bear": ["4984885d0431a01705d390d5.webp", "0c65aa761e18eed37781c786.webp"], "duck": ["9cae30cada520a1b0db35e54.webp", "df1deeb0d02296937b2f4f39.webp", "f4d2f5ca4d7f1f1e705ed071.webp", "2e58d45af49efb170ef0add2.webp"]},
+ 474: {"RD29-B": ["eb83c041d3b84e3625c25949.webp", "5376880d43a532f8a4e2e0fa.webp"], "RD29-A": ["a2e80160848c5f496a90cb37.webp", "719be427f08bce5ef843be3c.webp"], "RD29-D": ["4256ea392c8ee53141dfc078.webp", "075f2ab54c0b9a182c313db5.webp"], "RD29-C": ["42ea38244b485f3e61963097.webp", "4fbc581ce5e6c2bb8b6df084.webp"]},
+ 476: {"RD91-C": ["537d5223dcc53ffa1d015a1f.webp"], "RD91-B": ["25a949118eef363e1717cb43.webp"], "RD91-D": ["b75811ed85988a5f8cc36f0e.webp"], "RD91-A": ["5607596daea9680e7c432c20.webp"]},
+ 477: {"RD113-B": ["4ca7ee556b353326e1f3e6fc.webp", "d9213020ae6d11b908b93aaa.webp", "e190a33a03673467dcc40f82.webp"], "RD113-C": ["885e81f05f363523e1f6b2ce.webp", "6710e917472f6fd256ff6834.webp", "43b62c3de1cd771fe29d730c.webp"], "RD113-D": ["b559f91804675876b383d27a.webp", "6b6ef9bbcf2d5139c81b4e6b.webp", "93443e561f1f58de24c36f1d.webp"], "RD113-A": ["eb466ce64f33b764e6d86fab.webp", "b6080b902eefc606fbc13f4c.webp", "01048f647db7e627a65fc584.webp"]},
+ 490: {"777": ["04de3d9b8f8352edcd4c5d09.webp"], "TRC0068": ["c45a7be586a7143c08e1ada3.webp", "8a8bd27c9a337f1fb131e4c2.webp"], "TRC0065": ["241f8cae2508a9830631dcde.webp"], "TRC0057": ["7c4fdabfc28d4fb802a94267.webp", "6a63a43af544414391f698d6.webp"], "TRC0059": ["63f6c2689bb78273443b794b.webp", "582d1222d3d66f3ad2a857ef.webp"], "TRC0060": ["655a423828f3676cbd547bbe.webp", "ce34960cc2ab953b03b3eb80.webp"], "TRC0066": ["15875b0c4575890bb9b40c5a.webp", "e1c7953896a260e15abfa4e6.webp"], "TRC0062": ["f13b8b94072f6f31eb177730.webp", "a958fc3f5314ab4d270d79d3.webp"], "bfbd6fb1af084c3bae6bb34163b89f3e": ["04de3d9b8f8352edcd4c5d09.webp"], "35308d6469c14911b61e9da1d5184294": ["04de3d9b8f8352edcd4c5d09.webp"], "1a1f86893a794f2d95be461037275fa9": ["04de3d9b8f8352edcd4c5d09.webp"], "f4d13fc53deb4260a133cc25cffd1d66": ["04de3d9b8f8352edcd4c5d09.webp"]},
+ 493: {"RD142-B": ["304c087a8ea48514ec04e780.webp"], "RD142-D": ["9a1322f7c58467fc8b8ad99d.webp"], "RD142-C": ["dd6d7964a530af0d9ab1fb40.webp"], "RD142-A": ["eb2acee0da2329320d787e81.webp"]},
+ 502: {"RD98-B": ["bc37e15bf55989f48471caab.webp"], "RD98-A": ["29b2f00d87e3df8533af6294.webp"]},
+ 503: {"RD80-A": ["a4e961a2b0803c83330579cc.webp"], "RD80-B": ["88650b5554ef0977a2d3ee26.webp"]},
+ 508: {"81245": ["1a9cdbd15c441cfb8a059563.webp", "78456ac7d917be9a4dc22f29.webp"], "81247": ["24e2d11f9591c0c2977b8447.webp", "f24015ccef9f2f41e085d2de.webp"], "81246": ["6e3fef1ca223f5b935a72848.webp", "d15b7f09be8568b93373c9b9.webp"]},
+ 544: {"RD156-B": ["8fece41a056e349ea68c256b.webp", "0676b98a554ba34240e035fe.webp"], "RD156-A": ["a6c95223fb42e7b22e16e735.webp", "85187f5b1455262622a9a40d.webp"]},
+ 580: {"chef": ["d570895d2056e2cf423b444e.webp", "cf53e9b27573704b89afccd9.webp", "94c77181de95c40b4411fdae.webp", "8032c7995b3f029875dfe7b8.webp"], "nutrition": ["537c51606f9dc8a174043ce7.webp", "6590cc5d659e29d7a43055f6.webp", "e5912d37f1ab65a92c24b821.webp"], "fruit": ["03a51316cb6f31cebd56d145.webp", "6f9cce18e6a2b83e3058034d.webp", "9162c6aefe60ff0c52da85b9.webp", "ee347c116f1306ab36b051f4.webp"], "seeds": ["f01405f95a31ae94a1264523.webp", "87d5c053ad87f680bb7cf913.webp", "86540da4776afb93b55a61c0.webp", "7d0350985064336a3a2ad83c.webp"], "complete": ["5c8b56c392cdf2699f7603d4.webp", "352342ac9429ca17f3b2abdf.webp", "537c51606f9dc8a174043ce7.webp", "f01405f95a31ae94a1264523.webp", "03a51316cb6f31cebd56d145.webp", "d570895d2056e2cf423b444e.webp"]},
+ 588: {"c39a2fbcee2a4bd493ac07643d0e8a89": ["8deb0b1b6c1c7b9166d64387.webp"], "8b8c3fdd687043a0890be0db6930c48d": ["4bac78fe820facfa7e2d8733.webp", "3edad256a911fbc4f8ab48e4.webp"], "d40a8cd5222b411cbb44b11275900172": ["0cb3239d6e4fb9662385eb7f.webp"], "ff417588f79e45228cc700c874333846": ["8deb0b1b6c1c7b9166d64387.webp"]},
+ 603: {"finger-puppet-duck": ["085df20c4a81d3765ae735ba.webp"], "finger-puppet-rabbit": ["b61eeeda0479a36ba0adcfa5.webp"]},
+};
+function storefrontListings(product){
+ const options=optionsFor(product);
+ if(product.id===260||!options.length)return [product];
+ const gallery=productPhotos(product);
+ return options.map((option,index)=>{
+  const files=listingPhotos[product.id]?.[option.id]||[];
+  const images=files.map(file=>gallery.find(url=>url.endsWith('/'+file))).filter(Boolean);
+  if(!images.length&&gallery.length===options.length)images.push(gallery[index]);
+  const title=product.id===462?'أتعلم بحاسة اللمس':product.name;
+  return {...product,listingOption:option.id,options:[],stock:option.stock,
+   price:option.price??product.price,name:title+' — '+option.label,
+   name_en:product.name_en?product.name_en+' — '+option.label:'',
+   description:product.description.replace(/ اختر .*/,'').replace(' تتوفر عناوين السلسلة والمجموعة الكاملة ضمن خيارات المنتج.',''),
+   images:images.length?images:gallery,image_url:images[0]||product.image_url};
+ });
+}
+function listingUrl(p){
+ return '/products/'+p.id+(p.listingOption?'?option='+encodeURIComponent(p.listingOption):'');
+}
 function render(){
  if(productRoute){renderProductPage();updateCount();return}
  renderGiftCard();
- const offers=new Set(products.filter(hasProductOffer));
+ const listings=products.flatMap(storefrontListings);
+ const offers=new Set(listings.filter(hasProductOffer));
  renderOfferFilter(offers.size>0);
  const q=$('#search').value.trim().toLowerCase(),age=$('#age-filter').value;
- const list=products.filter(p=>(!offersOnly||offers.has(p))&&(selectedCategories.size===0||productCategories(p).some(key=>selectedCategories.has(key)))&&(age==='all'||productAges(p).includes(age))&&(p.name+' '+pname(p)+' '+p.description+' '+productCategories(p).map(categoryLabel).join(' ')).toLowerCase().includes(q))
+ const list=listings.filter(p=>(!offersOnly||offers.has(p))&&(selectedCategories.size===0||productCategories(p).some(key=>selectedCategories.has(key)))&&(age==='all'||productAges(p).includes(age))&&(p.name+' '+pname(p)+' '+p.description+' '+productCategories(p).map(categoryLabel).join(' ')).toLowerCase().includes(q))
   .sort((a,b)=>Number(offers.has(b))-Number(offers.has(a)));
- $('#result-count').textContent=list.length+' '+t('اكتشافات صغيرة','little discoveries');$('#products').innerHTML=list.length?list.map(p=>`<article class="product-card"><a class="product-image" href="/products/${p.id}" data-detail="${p.id}" aria-label="${esc(pname(p))}"><span class="badge">${esc(ageLabel(p))}</span>${p.image_url?`<img class="product-photo" src="${esc(p.image_url)}" alt="${esc(pname(p))}" loading="lazy">`:`<div class="mini-book"><strong>${esc(p.emoji)}</strong><small>${esc(pname(p))}</small></div>`}</a><div class="product-meta"><span>${categoryLabel(p.category)}</span><span>${esc(p.language)}</span></div><h3><a href="/products/${p.id}">${esc(pname(p))}</a></h3>${p.stock?'':`<p class="stock-note">${t('غير متوفر حالياً','Currently unavailable')}</p>`}<div class="product-bottom"><strong>${optionsFor(p).length?t('من ','From '):''}${storefrontPrice(p,displayPrice(p))}${offers.has(p)&&offerPrice(p,displayPrice(p))===null?` <span class="offer-label">${t('عرض على خيارات محددة','Offer on select options')}</span>`:''}</strong><button class="add" data-add="${p.id}" ${p.stock<1?'disabled':''} aria-label="${t('أضف إلى الحقيبة','Add to bag')}">${p.stock?'+':'–'}</button></div></article>`).join(''):`<p class="empty">${t('لم نجد منتجات مطابقة','No matching discoveries yet.')}</p>`;$$('[data-add]').forEach(b=>b.onclick=()=>add(+b.dataset.add));updateCount()}
+ $('#result-count').textContent=list.length+' '+t('اكتشافات صغيرة','little discoveries');$('#products').innerHTML=list.length?list.map(p=>`<article class="product-card"><a class="product-image" href="${esc(listingUrl(p))}" data-detail="${p.id}" aria-label="${esc(pname(p))}"><span class="badge">${esc(ageLabel(p))}</span>${p.image_url?`<img class="product-photo" src="${esc(p.image_url)}" alt="${esc(pname(p))}" loading="lazy">`:`<div class="mini-book"><strong>${esc(p.emoji)}</strong><small>${esc(pname(p))}</small></div>`}</a><div class="product-meta"><span>${categoryLabel(p.category)}</span><span>${esc(p.language)}</span></div><h3><a href="${esc(listingUrl(p))}">${esc(pname(p))}</a></h3>${p.stock?'':`<p class="stock-note">${t('غير متوفر حالياً','Currently unavailable')}</p>`}<div class="product-bottom"><strong>${optionsFor(p).length?t('من ','From '):''}${storefrontPrice(p,displayPrice(p))}${offers.has(p)&&offerPrice(p,displayPrice(p))===null?` <span class="offer-label">${t('عرض على خيارات محددة','Offer on select options')}</span>`:''}</strong><button class="add" data-add="${p.id}" data-option="${esc(p.listingOption||'')}" ${p.stock<1?'disabled':''} aria-label="${t('أضف إلى الحقيبة','Add to bag')}">${p.stock?'+':'–'}</button></div></article>`).join(''):`<p class="empty">${t('لم نجد منتجات مطابقة','No matching discoveries yet.')}</p>`;$$('[data-add]').forEach(b=>b.onclick=()=>add(+b.dataset.add,1,b.dataset.option||null));updateCount()}
 function add(id,quantity=1,optionId=null){const p=products.find(p=>p.id===id);if(!p||!Number.isInteger(quantity)||quantity<1)return;if(optionsFor(p).length&&!optionId){detail(id);return}const option=optionsFor(p).find(o=>o.id===optionId);if(optionId&&!option)return;const line=cart.find(l=>l.id===id&&(l.option_id||null)===(optionId||null));if((line?.quantity||0)+quantity>Math.min(option?.stock??p.stock,100))return toast(t('الكمية المطلوبة تتجاوز المخزون المتوفر','The requested quantity exceeds available stock'));if(line)line.quantity+=quantity;else cart.push({id,quantity,...(optionId?{option_id:optionId}:{})});updateCount();toast(t('أُضيف إلى الحقيبة ♡','Added to your bag ♡'))}
 function detail(id){location.href='/products/'+id}
 function renderProductPage(){
  $('#shop').hidden=true;const area=$('#product-page');area.hidden=!$('#admin').hidden;
  $('nav a[data-nav="collection"]').href='/#collection';$('nav a[data-nav="ages"]').href='/#ages';
- const p=products.find(p=>p.id===+productRoute[1]);
+ const parent=products.find(p=>p.id===+productRoute[1]);
+ const requested=new URLSearchParams(location.search).get('option');
+ const variants=parent?storefrontListings(parent):[];
+ const p=requested&&parent?.id!==260?variants.find(item=>item.listingOption===requested):variants[0];
  if(!p){area.innerHTML=`<h1>${t('المنتج غير متوفر','Product unavailable')}</h1><a class="button" href="/">${t('العودة للمتجر','Back to shop')}</a>`;return}
  const photos=productPhotos(p);productPhotoIndex=Math.min(productPhotoIndex,Math.max(0,photos.length-1));
  document.title=pname(p)+' | Little Marvels';
@@ -157,7 +201,7 @@ function renderProductPage(){
  const showPhoto=index=>{if(!photos.length)return;productPhotoIndex=(index+photos.length)%photos.length;$('#gallery-main').src=photos[productPhotoIndex];$('#photo-position').textContent=(productPhotoIndex+1)+' / '+photos.length;$$('[data-photo]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.photo===productPhotoIndex)))};
  const optionSelect=$('#product-option');if(optionSelect){const choose=()=>{const option=optionsFor(p).find(o=>o.id===optionSelect.value);$('#product-add').disabled=!option||!option.stock;$('#detail-quantity').disabled=!option||!option.stock;$('#detail-quantity').max=Math.min(option?.stock||0,100);$('#detail-quantity').value=1;$('#detail-price').innerHTML=`${option?'':t('من ','From ')}${storefrontPrice(p,option?.price??displayPrice(p))}`;$('#detail-stock').textContent=option?t('متوفر: ','In stock: ')+option.stock:t('اختر الخيار لمعرفة المخزون','Choose an option to see its stock')};optionSelect.onchange=choose;choose()}
  $('#photo-prev').onclick=()=>showPhoto(productPhotoIndex-1);$('#photo-next').onclick=()=>showPhoto(productPhotoIndex+1);$$('[data-photo]').forEach(b=>b.onclick=()=>showPhoto(+b.dataset.photo));
- $('#product-add').onclick=()=>{const q=$('#detail-quantity');if(!q.checkValidity()){q.reportValidity();return}const option=$('#product-option');if(option&&!option.value){option.reportValidity();return}add(p.id,Number(q.value),option?.value||null)};
+ $('#product-add').onclick=()=>{const q=$('#detail-quantity');if(!q.checkValidity()){q.reportValidity();return}const option=$('#product-option');if(option&&!option.value){option.reportValidity();return}add(p.id,Number(q.value),p.listingOption||option?.value||null)};
 }
 
 $('#cart-open').onclick=showCart;
