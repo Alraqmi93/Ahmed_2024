@@ -83,12 +83,12 @@ class OptionTest(unittest.TestCase):
  def test_gift_card_amounts(self):
   self.call('/api/login',{'password':self.password})
   self.call('/api/admin/settings',{'transfer_phone':'90000000'})
-  def card(value):return {'sender':'Sara','id':-1,'option_id':value,'quantity':1}
+  def card(value):return {'recipient':'٩٠٠٠٠٠٠١','id':-1,'option_id':value,'quantity':1}
   for value in ['9999','10000.5','-10000',None]:
    with self.assertRaises(urllib.error.HTTPError) as error:
     self.call('/api/promos/quote',{'items':[card(value)]})
    self.assertEqual(error.exception.code,400)
-  for bad in [{'sender':'   '},{'message':'x'*401},{'recipient':'2'*31}]:
+  for bad in [{'recipient':'   '},{'recipient':'abc'},{'recipient':''},{'message':'x'*401},{'recipient':'2'*31}]:
    with self.assertRaises(urllib.error.HTTPError):
     self.call('/api/promos/quote',{'items':[{**card('10000'),**bad}]})
   items=[card('10000'),card('15525'),dict(card('10000'),sender='علي',recipient='+968 90000000',message='عيد سعيد')]

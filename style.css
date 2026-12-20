@@ -102,11 +102,7 @@ body{background:var(--cream);color:var(--ink)}button{border-radius:10px}button:h
 
 #gift-card>div{flex:1;min-width:0}
 .gift-fields{display:grid;gap:12px;margin-top:12px;text-align:start}
-#gift-card .gift-fields input,.cart-line .gift-fields input,.gift-fields textarea{width:100%;max-width:none;background:white;font-size:16px}
+#gift-details .gift-fields input,.cart-line .gift-fields input,.gift-fields textarea{width:100%;max-width:none;background:white;font-size:16px}
 .gift-fields textarea{min-height:70px;resize:vertical}
 .cart-line>div:first-child{min-width:0}
-@media(min-width:980px){
- #gift-card .gift-fields{grid-template-columns:1fr 1fr}
- #gift-card .gift-fields label:last-child{grid-column:1/-1}
-}
 @media(max-width:720px){#gift-card>div{width:100%}}

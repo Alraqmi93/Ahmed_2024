@@ -437,8 +437,8 @@ class Handler(BaseHTTPRequestHandler):
                                 value = item.get(key,'')
                                 if not isinstance(value,str) or len(value)>limit or '\x00' in value:
                                     raise ValueError('Invalid gift details / بيانات الهدية غير صالحة')
-                                if key=='sender' and not value.strip():
-                                    raise ValueError('Sender name required / اسم المرسل مطلوب')
+                                if key=='recipient' and not re.search('[0-9٠-٩۰-۹]',value):
+                                    raise ValueError('Recipient phone required / رقم هاتف المستلم مطلوب')
                                 if value.strip():
                                     details.append(f'{title}: {value.strip()}')
                             gift = dict(id=f'{option_id}-{len(lines)}',label=' · '.join(details))

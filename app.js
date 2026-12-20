@@ -100,10 +100,10 @@ function storefrontPrice(product,regular){
 const giftCard={id:-1,name:'بطاقة هدية',name_en:'Gift card'};
 function giftFields(){
  return `<div class="gift-fields">
-  <label>${t('اسم المُرسل (مطلوب)','Sender name (required)')}
-   <input name="sender" dir="auto" maxlength="80" required pattern=".*\\S.*"></label>
-  <label>${t('رقم هاتف المستلم (اختياري)','Recipient phone number (optional)')}
-   <input name="recipient" type="tel" dir="ltr" maxlength="30" autocomplete="off"></label>
+  <label>${t('رقم هاتف المستلم (مطلوب)','Recipient phone number (required)')}
+   <input name="recipient" type="tel" dir="ltr" maxlength="30" autocomplete="off" required pattern=".*[0-9٠-٩۰-۹].*"></label>
+  <label>${t('اسم المُرسل (اختياري)','Sender name (optional)')}
+   <input name="sender" dir="auto" maxlength="80"></label>
   <label>${t('رسالة الإهداء (اختياري)','Gift message (optional)')}
    <textarea name="message" dir="auto" rows="2" maxlength="400"></textarea></label>
  </div>`;
@@ -115,22 +115,33 @@ function renderGiftCard(){
   <img src="/gift-card.png" alt="${pname(giftCard)}">
   <div><h3>${pname(giftCard)}</h3>
   <label>${t('اختر القيمة بالريال العُماني (الحد الأدنى ١٠)','Choose an amount in OMR (minimum 10)')}
-  <input name="amount" type="number" inputmode="decimal" dir="ltr" min="10" max="100000" step="0.001" required value="10"></label>${giftFields()}</div>
+  <input name="amount" type="number" inputmode="decimal" dir="ltr" min="10" max="100000" step="0.001" required value="10"></label></div>
   <button type="submit">${t('أضف إلى الحقيبة','Add to bag')}</button>`;
  for(const [key,value] of Object.entries(previous))form.elements[key].value=value;
  form.onsubmit=event=>{
   event.preventDefault();
   const option_id=String(Math.round(form.elements.amount.valueAsNumber*1000));
-  const gift={};
-  for(const field of ['sender','recipient','message'])gift[field]=form.elements[field].value.trim();
-  const line=cart.find(row=>row.id===giftCard.id&&row.option_id===option_id&&
-   Object.keys(gift).every(key=>row[key]===gift[key]));
-  if(line?.quantity>=100)return toast(t('الحد الأقصى ١٠٠ بطاقة','Maximum 100 cards per amount'));
-  if(line)line.quantity++;
-  else cart.push({id:giftCard.id,quantity:1,option_id,...gift});
-  form.reset();
-  updateCount();
-  toast(t('أُضيفت إلى الحقيبة ♡','Added to your bag ♡'));
+  modal(`<form id="gift-details">
+   <h2>${pname(giftCard)} · ${price(Number(option_id))}</h2>
+   ${giftFields()}
+   <button type="submit">${t('تأكيد الإضافة إلى الحقيبة','Confirm and add to bag')}</button>
+  </form>`);
+  const details=$('#gift-details');
+  details.elements.recipient.focus();
+  details.onsubmit=e=>{
+   e.preventDefault();
+   const gift={};
+   for(const field of ['sender','recipient','message'])gift[field]=details.elements[field].value.trim();
+   const line=cart.find(row=>row.id===giftCard.id&&row.option_id===option_id&&
+    Object.keys(gift).every(key=>row[key]===gift[key]));
+   if(line?.quantity>=100)return toast(t('الحد الأقصى ١٠٠ بطاقة','Maximum 100 cards per amount'));
+   if(line)line.quantity++;
+   else cart.push({id:giftCard.id,quantity:1,option_id,...gift});
+   $('#modal').close();
+   form.reset();
+   updateCount();
+   toast(t('أُضيفت إلى الحقيبة ♡','Added to your bag ♡'));
+  };
  };
 }
 function cartInfo(line){
@@ -332,9 +343,9 @@ function whatsappPaymentUrl(message,paymentSettings){
 
 function checkout(){
  cleanCart();if(!cart.length){showCart();return}
- if(cart.some(row=>row.id===giftCard.id&&!row.sender)){
+ if(cart.some(row=>row.id===giftCard.id&&!/[0-9٠-٩۰-۹]/.test(row.recipient||''))){
   showCart();
-  $('.cart-line [name=sender]:invalid')?.reportValidity();
+  $('.cart-line [name=recipient]:invalid')?.reportValidity();
   return;
  }
  if(!whatsappPaymentUrl('',settings))return modal(`<h2>${t('واتساب غير متاح حالياً','WhatsApp checkout is unavailable')}</h2><p>${t('يرجى المحاولة لاحقاً.','Please try again later.')}</p>`);
