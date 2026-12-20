@@ -120,16 +120,19 @@ function renderGiftCard(){
  for(const [key,value] of Object.entries(previous))form.elements[key].value=value;
  form.onsubmit=event=>{
   event.preventDefault();
-  const option_id=String(Math.round(form.elements.amount.valueAsNumber*1000));
   modal(`<form id="gift-details">
-   <h2>${pname(giftCard)} · ${price(Number(option_id))}</h2>
+   <h2>${pname(giftCard)}</h2>
+   ${form.elements.amount.closest("label").outerHTML}
    ${giftFields()}
    <button type="submit">${t('تأكيد الإضافة إلى الحقيبة','Confirm and add to bag')}</button>
   </form>`);
   const details=$('#gift-details');
-  details.elements.recipient.focus();
+  details.elements.amount.value=form.elements.amount.value;
+  details.elements.amount.focus();
+  details.elements.amount.select();
   details.onsubmit=e=>{
    e.preventDefault();
+   const option_id=String(Math.round(details.elements.amount.valueAsNumber*1000));
    const gift={};
    for(const field of ['sender','recipient','message'])gift[field]=details.elements[field].value.trim();
    const line=cart.find(row=>row.id===giftCard.id&&row.option_id===option_id&&
