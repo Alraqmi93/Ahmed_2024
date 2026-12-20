@@ -79,4 +79,18 @@ class OptionTest(unittest.TestCase):
   self.call('/api/admin/status',{'id':placed['id'],'status':'cancelled'})
   self.assertEqual(stock(),(8,[2,2,2,2,2]))
 
+
+ def test_gift_card_amounts(self):
+  self.call('/api/login',{'password':self.password})
+  self.call('/api/admin/settings',{'transfer_phone':'90000000'})
+  def card(value):return {'id':-1,'option_id':value,'quantity':1}
+  for value in ['9999','10000.5','-10000',None]:
+   with self.assertRaises(urllib.error.HTTPError) as error:
+    self.call('/api/promos/quote',{'items':[card(value)]})
+   self.assertEqual(error.exception.code,400)
+  items=[card('10000'),card('15525')]
+  self.assertEqual(self.call('/api/promos/quote',{'items':items})['total'],25525)
+  order=self.call('/api/orders',{'customer':'Test','phone':'90000001','address':'Muscat','delivery_method':'home','wilayat':'مسقط','items':items})
+  self.assertEqual([line['price'] for line in order['lines']],[10000,15525])
+  self.assertEqual(order['total'],25525)
 if __name__=='__main__':unittest.main()

@@ -59,7 +59,7 @@ def edit_order(c, data, quantity):
     # Return reductions first so bundle components can be reserved by additions.
     for (pid, option_id), line in old.items():
         reduction = line['quantity'] - requested.get((pid, option_id), 0)
-        if reduction > 0:
+        if reduction > 0 and pid != -1:
             adjust_stock(c, pid, option_id or None, reduction, restock=True)
 
     lines = []
@@ -68,7 +68,7 @@ def edit_order(c, data, quantity):
     for (pid, option_id), qty in requested.items():
         previous = old.get((pid, option_id))
         increase = qty - (previous['quantity'] if previous else 0)
-        if increase > 0:
+        if increase > 0 and not (pid == -1 and previous):
             product = c.execute('SELECT * FROM products WHERE id=? AND active=1 AND deleted=0', (pid,)).fetchone()
             if product is None:
                 raise ValueError('الصنف غير متاح للإضافة / Item is unavailable to add')

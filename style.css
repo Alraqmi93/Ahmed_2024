@@ -88,3 +88,14 @@ body{background:var(--cream);color:var(--ink)}button{border-radius:10px}button:h
 .order-summary-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .order-table tbody tr[data-order-status="completed"] { background-color: #e6f3e7; }
 .order-table tbody tr[data-order-status="paid"] { background-color: #fff5d7; }
+
+#gift-card{display:flex;align-items:center;gap:24px;padding:22px;background:#f1e9f7;border-radius:18px;margin-bottom:30px;color:var(--purple)}
+#gift-card img{width:30%;max-width:300px;border-radius:12px;box-shadow:0 5px 12px #70428a20}
+#gift-card h3{font-size:24px;margin:0 0 12px}
+#gift-card input{max-width:200px;font-size:16px;background:white}
+#gift-card button{margin-inline-start:auto;white-space:nowrap}
+@media(max-width:720px){
+ #gift-card{flex-direction:column;gap:16px;text-align:center;padding:16px}
+ #gift-card input{margin:auto}
+ #gift-card img,#gift-card button{width:100%}
+}

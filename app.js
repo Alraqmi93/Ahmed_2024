@@ -97,11 +97,39 @@ function storefrontPrice(product,regular){
  const offer=offerPrice(product,regular);
  return offer===null?price(regular):`<span class="offer-pricing"><del>${price(regular)}</del> <bdi>${price(offer)}</bdi> <span class="offer-label">${t('عرض','Offer')}</span></span>`;
 }
-function cartInfo(line){const p=products.find(p=>p.id===line.id);if(!p)return {valid:false,price:0,stock:0};const option=optionsFor(p).find(o=>o.id===line.option_id);const valid=optionsFor(p).length?Boolean(option):!line.option_id;const regular=option?.price??p.price;return {p,option,valid,regular,price:offerPrice(p,regular)??regular,stock:option?.stock??p.stock,label:option?.label||''}}
+const giftCard={id:-1,name:'بطاقة هدية',name_en:'Gift card'};
+function renderGiftCard(){
+ const form=$('#gift-card');
+ const previous=form.elements.amount?.value??'10';
+ form.innerHTML=`
+  <img src="/gift-card.png" alt="${pname(giftCard)}">
+  <div><h3>${pname(giftCard)}</h3>
+  <label>${t('اختر القيمة بالريال العُماني (الحد الأدنى ١٠)','Choose an amount in OMR (minimum 10)')}
+  <input name="amount" type="number" inputmode="decimal" dir="ltr" min="10" max="100000" step="0.001" required></label></div>
+  <button type="submit">${t('أضف إلى الحقيبة','Add to bag')}</button>`;
+ form.elements.amount.value=previous;
+ form.onsubmit=event=>{
+  event.preventDefault();
+  const option_id=String(Math.round(form.elements.amount.valueAsNumber*1000));
+  const line=cart.find(row=>row.id===giftCard.id&&row.option_id===option_id);
+  if(line?.quantity>=100)return toast(t('الحد الأقصى ١٠٠ بطاقة','Maximum 100 cards per amount'));
+  if(line)line.quantity++;
+  else cart.push({id:giftCard.id,quantity:1,option_id});
+  updateCount();
+  toast(t('أُضيفت إلى الحقيبة ♡','Added to your bag ♡'));
+ };
+}
+function cartInfo(line){
+ if(line.id===giftCard.id){
+  const amount=Number(line.option_id);
+  const valid=Number.isInteger(amount)&&amount>=10000&&amount<=100000000&&String(amount)===line.option_id;
+  return {p:giftCard,valid,regular:amount,price:amount,stock:100};
+ }
+ const p=products.find(p=>p.id===line.id);if(!p)return {valid:false,price:0,stock:0};const option=optionsFor(p).find(o=>o.id===line.option_id);const valid=optionsFor(p).length?Boolean(option):!line.option_id;const regular=option?.price??p.price;return {p,option,valid,regular,price:offerPrice(p,regular)??regular,stock:option?.stock??p.stock,label:option?.label||''}}
 function cleanCart(){const old=cart.length;cart=cart.filter(line=>cartInfo(line).valid);if(old!==cart.length)toast(t('بعض المنتجات أو الخيارات تغيرت؛ أضفها مجدداً','Some products or options changed; please select them again'));updateCount()}
 function renderQuickCart(){
  const bar=$('#quick-cart');if(!bar)return;
- const visible=cart.length>0&&products.length>0&&$('#admin').hidden;
+ const visible=cart.length>0&&(products.length>0||cart.every(line=>line.id===giftCard.id))&&$('#admin').hidden;
  bar.hidden=!visible;document.body.classList.toggle('has-quick-cart',visible);if(!visible)return;
  const count=cart.reduce((sum,item)=>sum+item.quantity,0),total=cart.reduce((sum,item)=>sum+cartInfo(item).price*item.quantity,0);
  bar.innerHTML=`<div class="quick-cart-summary"><strong>${t('في حقيبتك: ','In your cart: ')}${count} ${t('قطعة','items')}</strong><span>${t('مجموع المنتجات','Product subtotal')}: ${price(total)}</span></div><button type="button" id="quick-view-cart">${t('عرض الحقيبة','View cart')}</button><button type="button" id="quick-checkout">${t('إتمام الطلب','Checkout')} ←</button>`;
@@ -109,6 +137,7 @@ function renderQuickCart(){
 }
 function render(){
  if(productRoute){renderProductPage();updateCount();return}
+ renderGiftCard();
  const offers=new Set(products.filter(hasProductOffer));
  renderOfferFilter(offers.size>0);
  const q=$('#search').value.trim().toLowerCase(),age=$('#age-filter').value;

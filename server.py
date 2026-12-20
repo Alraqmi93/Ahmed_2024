@@ -314,7 +314,7 @@ class Handler(BaseHTTPRequestHandler):
                     o.pop('payment_token',None)
                     o['lines']=[dict(r) for r in c.execute('SELECT * FROM lines WHERE order_id=?',(o['id'],))]
             return self.send(200,data)
-        names = {'/':'index.html','/app.js':'app.js','/style.css':'style.css','/brand-logo.png':'brand-logo.png'}
+        names = {'/':'index.html','/app.js':'app.js','/style.css':'style.css','/brand-logo.png':'brand-logo.png','/gift-card.png':'gift-card.png'}
         if re.fullmatch(r'/products/[1-9][0-9]*/?',path):names[path]='index.html'
         if re.fullmatch(UPLOAD_PATTERN,path):
             photo=DATA/'uploads'/path.rsplit('/',1)[-1]
@@ -419,6 +419,13 @@ class Handler(BaseHTTPRequestHandler):
                         option_id=str(item.get('option_id') or '')
                         if (pid,option_id) in seen: raise ValueError('كمية غير صالحة')
                         seen.add((pid,option_id))
+                        # Virtual gift cards use their denomination in baisa as the option key.
+                        if pid == -1:
+                            if not re.fullmatch(r'[1-9][0-9]{4,8}',option_id) or int(option_id)>100000000:
+                                raise ValueError('Minimum gift card amount is 10 OMR / الحد الأدنى للبطاقة ١٠ ر.ع.')
+                            card = dict(id=-1,name='بطاقة هدية',name_en='Gift card',cost=0,cost_known=False)
+                            lines.append((card,qty,dict(id=option_id,label=''),int(option_id)))
+                            continue
                         p=c.execute('SELECT * FROM products WHERE id=? AND active=1 AND deleted=0',(pid,)).fetchone()
                         if not p:raise ValueError('Product is unavailable')
                         option=selected_option(p,option_id)
@@ -447,7 +454,8 @@ class Handler(BaseHTTPRequestHandler):
                     for line_index,(p,q,option,unit_price) in enumerate(lines):
                         option_id=option['id'] if option else None
                         c.execute('INSERT INTO lines(order_id,product_id,name,quantity,price,cost,option_id,option_label,discount) VALUES(?,?,?,?,?,?,?,?,?)',(oid,p['id'],p['name'],q,unit_price,p['cost']*len(stock_components(option)),option_id,option['label'] if option else '',allocations[line_index]))
-                        adjust_stock(c,p['id'],option_id,-q)
+                        if p['id'] != -1:
+                            adjust_stock(c,p['id'],option_id,-q)
                     c.commit()
                     return self.send(201,{'id':oid,'subtotal':subtotal,'discount':discount,'promo_code':promo_code,'total':total,'customer':customer,'phone':phone,'delivery_method':delivery,'wilayat':wilayat,'delivery_fee':fee,'total_due':total+fee,'address':address,'payment_token':token,'payment_settings':payment,'lines':[{'product_id':p['id'],'name':p['name'],'name_en':p['name_en'],'quantity':q,'price':price,'option_id':option['id'] if option else None,'option_label':option['label'] if option else ''} for p,q,option,price in lines]})
                 if path == '/api/admin/archive':

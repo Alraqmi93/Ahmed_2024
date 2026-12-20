@@ -29,6 +29,7 @@ def next_order_id(c):
 def restock_order(c, order_id):
     lines = c.execute('SELECT product_id,option_id,quantity FROM lines WHERE order_id=?',(order_id,)).fetchall()
     for product_id,option_id,quantity in lines:
+        if product_id == -1: continue
         product = c.execute('SELECT options FROM products WHERE id=?',(product_id,)).fetchone()
         if product is None:
             logging.getLogger(__name__).warning('Order %s has stock for missing product %s',order_id,product_id)
@@ -86,6 +87,7 @@ def restore_expired_order(c, order_id, version):
 def reserve_order(c, order_id):
     lines = c.execute('SELECT product_id, option_id, quantity FROM lines WHERE order_id=?', (order_id,)).fetchall()
     for product_id, option_id, quantity in lines:
+        if product_id == -1: continue
         product = c.execute('SELECT * FROM products WHERE id=? AND deleted=0', (product_id,)).fetchone()
         try:
             if not product:
