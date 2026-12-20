@@ -1,6 +1,7 @@
 """Little Marvels: dependency-free storefront and inventory service."""
 import os, json, sqlite3, secrets, hmac, time, re, threading
 import logging
+import purchase_costs
 from contextlib import closing
 from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -150,6 +151,7 @@ def init():
             group_mom_hug_books(c)
             group_first_words_books(c)
             group_little_touch_books(c)
+        purchase_costs.setup(c)
         init_order_expiry(c)
         c.execute("""CREATE TABLE IF NOT EXISTS storefront_visitors (
             day TEXT NOT NULL,
@@ -306,6 +308,10 @@ class Handler(BaseHTTPRequestHandler):
                 data['customers'] = customer_summary([o for o in data['orders'] if o['status'] != 'expired'])
                 data['promos']=[dict(r) for r in c.execute('SELECT * FROM promos ORDER BY code')]
                 data['products']=[product_json(p) for p in data['products'] if not p['deleted']]
+                by_id = {p['id']: p for p in data['products']}
+                for pid, oid, amount in c.execute('SELECT product_id,option_id,cost FROM edition_costs'):
+                    if pid in by_id:
+                        by_id[pid].setdefault('edition_costs', {})[oid] = amount
                 for purchase in data['purchases']:
                     product=c.execute('SELECT * FROM products WHERE id=?',(purchase['product_id'],)).fetchone()
                     purchase['product_name']=product['name'] if product else '#'+str(purchase['product_id'])
@@ -354,7 +360,18 @@ class Handler(BaseHTTPRequestHandler):
                 finally:UPLOAD_LOCK.release()
             if length <= 0: return self.send(400, {'error':'Request body required'})
             if length > 128000: return self.send(413, {'error':'Request too large'})
-            a = json.loads(self.rfile.read(length))
+            raw = self.rfile.read(length)
+            # One immutable deployment artifact. No invoice data in the public repository.
+            if self.path == '/deploy/cost-release':
+                import hashlib
+                digest = hashlib.sha256(raw).hexdigest()
+                if not hmac.compare_digest(digest,'d67995a4bac3b338d07b2d8aecccfa069b6c6c94b631e30d80b582599a0273c5'):
+                    return self.send(403,{'error':'Invalid release'})
+                _, entries, fees = json.loads(raw)
+                with closing(db()) as c, c:
+                    purchase_costs.apply_invoice(c,digest,entries,fees)
+                return self.send(200,{'applied':digest})
+            a = json.loads(raw)
             path = self.path
             if path == '/api/storefront-visit':
                 visitor = a.get('browser_id') if isinstance(a, dict) else None
@@ -436,6 +453,7 @@ class Handler(BaseHTTPRequestHandler):
                             demand[key] = demand.get(key, 0) + qty
                             if demand[key] > available.get(component_id, 0):
                                 raise ValueError('الكمية المطلوبة غير متوفرة، حدّث السلة')
+                        p=purchase_costs.priced_product(c,p,option)
                         unit_price=selling_price(p,option,today)
                         lines.append((p,qty,option,unit_price))
                     total=sum(price*q for p,q,option,price in lines); cost=sum(p['cost']*q*len(stock_components(option)) for p,q,option,price in lines)

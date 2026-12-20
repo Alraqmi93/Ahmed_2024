@@ -78,6 +78,8 @@ def edit_order(c, data, quantity):
             line = {**previous, 'quantity': qty}
             cost_known = cost_known and bool(order['cost_known'])
         else:
+            from purchase_costs import priced_product
+            product = priced_product(c,product,option)
             line = dict(product_id=pid, option_id=option_id or None,
                         option_label=option['label'] if option else '', name=product['name'],
                         quantity=qty, price=unit_price(product, option, today),
