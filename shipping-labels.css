@@ -1,0 +1,59 @@
+/* Label tool UI uses the shop theme; printed artwork is strictly monochrome. */
+.sl-settings-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
+.sl-settings-card{background:#fff;border:1px solid var(--line,#ddd);border-radius:14px;padding:20px;min-width:0}
+.sl-settings-card h3{margin:0 0 12px;color:var(--purple,#70428a)}
+.sl-settings-card form label,.sl-settings-card label{display:grid;gap:6px;margin-bottom:8px}
+.sl-settings-card .sl-checkbox-label{display:flex;gap:8px;align-items:center}
+.sl-section-edit{border:1px solid var(--line,#ddd);padding:10px;border-radius:8px;margin:8px 0}
+.sl-section-top,.sl-editor-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sl-section-top{justify-content:space-between;margin-bottom:8px}
+.sl-editor-controls button{padding:8px 12px}
+.sl-editor-controls button:disabled{opacity:.4;cursor:default}
+.sl-preview-card{position:sticky;top:12px}
+#sl-preview{overflow:auto;padding:12px;background:#eee;border-radius:8px}
+#sl-preview .sl-label{margin:0 auto;box-shadow:0 2px 12px #0002}
+.sl-warning,#sl-print-errors{color:#a0391d;font-size:13px;line-height:1.5}
+.sl-warning:empty,#sl-print-errors:empty{display:none}
+.sl-print-action{color:var(--purple,#70428a);border-color:#bca3cd;font-weight:700}
+.sl-label{width:var(--sl-w);height:var(--sl-h);padding:var(--sl-m);box-sizing:border-box;display:flex;flex-direction:column;gap:2mm;flex:none;background:white;color:black;font-family:Tahoma,Arial,sans-serif;font-size:var(--sl-font);line-height:1.2;overflow:hidden;text-align:right;position:relative}
+.sl-label *, .sl-label *:before,.sl-label *:after{box-sizing:border-box}
+.sl-brand{display:flex;align-items:center;justify-content:center;gap:2mm;padding-bottom:1.5mm;border-bottom:.4mm solid #000;flex:none;direction:ltr;text-align:center;font:700 1.65em Georgia,serif;color:#000}
+.sl-brand img{width:15mm;height:15mm;object-fit:contain;filter:grayscale(1)}
+.sl-brand small{display:block;font:400 .45em Arial,sans-serif;letter-spacing:.12em}
+.sl-sections{display:flex;flex-direction:column;gap:1.5mm;justify-content:space-between;flex:1;min-width:0}
+.sl-field,.sl-bc-section,.sl-footer-line{flex:none;min-width:0;margin:0}
+.sl-field{border:.35mm solid #000;border-radius:2mm;padding:2mm 2.5mm;display:flex;justify-content:space-between;align-items:center;gap:2mm}
+.sl-field-title{font-size:.86em;font-weight:700;flex:0 1 auto;overflow-wrap:anywhere;color:#000}
+.sl-field-value{font-size:1.02em;font-weight:700;flex:1 1 0;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap;text-align:left}
+.sl-choices{display:block;text-align:center;padding:1.8mm}
+.sl-choices .sl-field-title{margin-bottom:1mm}
+.sl-options{display:flex;justify-content:center;gap:5mm;font-size:.95em;font-weight:700;flex-wrap:wrap}
+.sl-options span{display:flex;align-items:center;gap:1.5mm;white-space:nowrap}
+.sl-check{display:inline-flex;justify-content:center;align-items:center;width:4.5mm;height:4.5mm;border:.35mm solid #000;border-radius:.5mm;font:700 13pt Arial,sans-serif;font-style:normal;color:#000}
+.sl-check.checked{background:#fff;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sl-bc-section{display:flex;flex-direction:column;align-items:center;gap:.5mm;text-align:center;padding:1mm 0}
+.sl-barcode{width:100%;height:15mm;display:block;max-width:86mm}
+.sl-bc-text{font-family:Arial,sans-serif;font-size:.8em;letter-spacing:.08em}
+.sl-footer-line{text-align:center}
+.sl-footer-line .sl-field-value{font-size:.85em;text-align:center;font-weight:400}
+.sl-footer-line .sl-field-title{font-size:.65em}
+.sl-social-line{display:flex;align-items:center;justify-content:center;gap:1.5mm}.sl-social-line .sl-field-value{flex:0 1 auto}
+.sl-print-document{margin:0;background:#ecebef;color:#252525;font-family:Tahoma,Arial,sans-serif}
+.sl-print-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:0;z-index:2;padding:14px 20px;background:white;border-bottom:1px solid #d6d1dc}
+.sl-print-toolbar>div{flex:1;min-width:170px}
+.sl-print-toolbar strong,.sl-print-toolbar span{display:block}
+.sl-print-toolbar span{font-size:12px;color:#535353;margin-top:4px}
+.sl-print-toolbar p{width:100%;margin:0;font-size:13px}
+.sl-print-toolbar button{background:#fff;border:1px solid #70428a;color:#70428a;border-radius:8px;padding:10px 15px;font-weight:700;cursor:pointer}
+.sl-print-toolbar #sl-print-button{background:#70428a;color:#fff}
+.sl-print-toolbar button:disabled{opacity:.45;cursor:default}
+.sl-print-pages{display:flex;flex-direction:column;align-items:center;gap:20px;padding:20px;overflow:auto;max-width:none;margin:0}
+.sl-print-pages .sl-label{box-shadow:0 2px 12px #0002}
+@media(max-width:900px){.sl-settings-grid{grid-template-columns:1fr}.sl-preview-card{position:static}}
+@media print{
+ html,body.sl-print-document{margin:0!important;padding:0!important;background:white!important}
+ .sl-print-document .sl-print-toolbar{display:none!important}
+ .sl-print-document .sl-print-pages{display:block;margin:0!important;padding:0!important;overflow:visible;max-width:none}
+ .sl-print-document .sl-label{margin:0!important;box-shadow:none;break-inside:avoid;page-break-inside:avoid;break-after:page;page-break-after:always}
+ .sl-print-document .sl-label:last-child{break-after:auto;page-break-after:auto}
+}

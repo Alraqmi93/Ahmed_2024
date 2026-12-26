@@ -2,6 +2,7 @@
 import os, json, sqlite3, secrets, hmac, time, re, threading
 import logging
 import purchase_costs
+import shipping_labels
 from contextlib import closing
 from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -85,6 +86,7 @@ def init():
         CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS adjustments(id INTEGER PRIMARY KEY, kind TEXT NOT NULL, category TEXT NOT NULL, amount INTEGER NOT NULL, incurred_on TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', order_id INTEGER REFERENCES orders(id), voided INTEGER NOT NULL DEFAULT 0, created TEXT DEFAULT CURRENT_TIMESTAMP);
         ''')
+        shipping_labels.init(c)
         from promo_codes import init_promos
         init_promos(c)
         for col in ('name_en', 'description_en'):
@@ -270,6 +272,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, rows)
         if path.startswith('/api/admin'):
             if not self.admin(): return self.send(401, {'error':'يرجى تسجيل الدخول'})
+            if path == '/api/admin/shipping-label-settings':
+                with closing(db()) as c, c: return self.send(200,shipping_labels.read(c))
             if path == '/api/admin/visitors':
                 with closing(db()) as c, c:
                     started_on = c.execute('SELECT started_on FROM storefront_visitor_tracking WHERE id=1').fetchone()[0]
@@ -299,6 +303,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(400,{'error':'Choose a valid period and date / اختر فترة وتاريخاً صحيحين'})
             with closing(db()) as c, c:
                 data = {k:[dict(r) for r in c.execute('SELECT * FROM '+ k + ' ORDER BY id DESC')] for k in ['products','orders','purchases','adjustments']}
+                data['shipping_label_settings'] = shipping_labels.read(c)
                 from low_stock import email_config, low_stock, IMPORTANT_ORDERS, ORDER_DAYS, THRESHOLD
                 data['low_stock'] = {
                     'items': low_stock(c), 'email_configured': bool(email_config()),
@@ -320,7 +325,7 @@ class Handler(BaseHTTPRequestHandler):
                     o.pop('payment_token',None)
                     o['lines']=[dict(r) for r in c.execute('SELECT * FROM lines WHERE order_id=?',(o['id'],))]
             return self.send(200,data)
-        names = {'/':'index.html','/app.js':'app.js','/style.css':'style.css','/brand-logo.png':'brand-logo.png','/gift-card.png':'gift-card.png'}
+        names = {'/':'index.html','/app.js':'app.js','/style.css':'style.css','/brand-logo.png':'brand-logo.png','/gift-card.png':'gift-card.png','/shipping-labels.js':'shipping-labels.js','/shipping-labels.css':'shipping-labels.css'}
         if re.fullmatch(r'/products/[1-9][0-9]*/?',path):names[path]='index.html'
         if re.fullmatch(UPLOAD_PATTERN,path):
             photo=DATA/'uploads'/path.rsplit('/',1)[-1]
@@ -387,6 +392,12 @@ class Handler(BaseHTTPRequestHandler):
             if path in ('/api/admin/order-restore','/api/admin/order-delete','/api/admin/order-bulk'):
                 return self.send(*save_order_action(path, a))
             with closing(db()) as c, c:
+                if path == '/api/admin/shipping-label-settings':
+                    saved=shipping_labels.save(c,a)
+                    c.commit()
+                    return self.send(200,saved)
+                if path == '/api/admin/shipping-labels/print':
+                    return self.send(200,shipping_labels.print_data(c,a))
                 if path == '/api/orders/whatsapp':
                     token=str(a.get('token',''))
                     if not token: return self.send(403,{'error':'Invalid order token'})
@@ -663,3 +674,4 @@ if __name__=='__main__':
     init()
     start_order_expiry(db)
     ThreadingHTTPServer((os.environ.get('HOST','127.0.0.1'),int(os.environ.get('PORT','8000'))),Handler).serve_forever()
+
