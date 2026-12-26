@@ -168,6 +168,33 @@ const ShippingLabels = (() => {
   };
   drawSections();updatePreview();
  }
+ // Image loading must never prevent shipment printing. Retry the original
+ // shop logo, then retain the printed business name if images are unavailable.
+ function waitForLabelImage(img,replacement){
+  return new Promise(resolve=>{
+   let timer,finished=false;
+   const finish=ok=>{
+    if(finished)return;
+    finished=true;clearTimeout(timer);
+    img.removeEventListener('load',loaded);img.removeEventListener('error',failed);
+    resolve(ok);
+   };
+   const loaded=()=>finish(Boolean(img.naturalWidth));
+   const failed=()=>finish(false);
+   img.addEventListener('load',loaded);img.addEventListener('error',failed);
+   timer=setTimeout(failed,3500);
+   if(replacement)img.src=replacement;
+   if(img.complete)finish(Boolean(img.naturalWidth));
+  });
+ }
+ async function preparePrintLogos(doc,origin){
+  const results=await Promise.all([...doc.querySelectorAll('.sl-brand img')].map(async img=>{
+   if(await waitForLabelImage(img))return 'original';
+   if(await waitForLabelImage(img,origin+'/brand-logo.png?label-logo=1'))return 'fallback';
+   img.remove();return 'text-only';
+  }));
+  return {fallback:results.includes('fallback'),textOnly:results.includes('text-only')};
+ }
  async function printOrders(ids){
   if(!ids.length)return;
   if(ids.length>500){toast(label('حدد ٥٠٠ طلب أو أقل في كل مرة.','Select 500 orders or fewer per print job.'));return;}
@@ -184,21 +211,29 @@ const ShippingLabels = (() => {
    const title=label('ملصقات الشحن','Shipping labels');
    const senderMissing=config.sections.some(s=>s.source==='sender')&&!config.sender;
    doc.open();doc.write('<!doctype html><html lang="'+escape(lang)+'" dir="'+(lang==='ar'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title><link rel="stylesheet" href="'+escape(styleUrl)+'"><style>@page{size:'+Number(config.width)+'mm '+Number(config.height)+'mm;margin:0}</style></head><body class="sl-print-document"><div class="sl-print-toolbar"><div><strong>'+escape(title)+'</strong><span>'+orders.length+' · '+config.width+' × '+config.height+' mm · Marklife U4</span></div><button type="button" id="sl-print-button" disabled>'+escape(label('طباعة الملصقات','Print stickers'))+'</button><button type="button" id="sl-print-close">'+escape(label('إغلاق','Close'))+'</button><p>'+escape(label('اختر Marklife U4، والمقاس المطابق، ومقياس 100%، وبدون رؤوس أو تذييلات.','Choose Marklife U4, matching paper size, 100% scale, and no headers or footers.'))+'</p><p id="sl-print-errors" role="status"></p></div><main class="sl-print-pages">'+orders.map(o=>renderLabel(config,o)).join('')+'</main></body></html>');doc.close();
-   // Wait for both stylesheet and logo images; no real print is started automatically.
+   // Give the stylesheet time to apply without waiting indefinitely on an image.
+   const error=doc.getElementById('sl-print-errors'),print=doc.getElementById('sl-print-button');
+   doc.getElementById('sl-print-close').onclick=()=>popup.close();
+   error.textContent=label('جارٍ تجهيز معاينة الطباعة…','Preparing print preview…');
    const ready=()=>new Promise(resolve=>{
-    if(doc.readyState==='complete')resolve();else popup.addEventListener('load',resolve,{once:true});
+    if(doc.readyState==='complete'){resolve();return}
+    let timer;
+    const done=()=>{clearTimeout(timer);popup.removeEventListener('load',done);resolve()};
+    popup.addEventListener('load',done,{once:true});timer=setTimeout(done,5000);
    });
    await ready();if(popup.closed)return;
-   if(doc.fonts)await doc.fonts.ready;
+   const logos=await preparePrintLogos(doc,location.origin);
    if(popup.closed)return;
-   const error=doc.getElementById('sl-print-errors'),print=doc.getElementById('sl-print-button');
+   if(doc.fonts)await Promise.race([doc.fonts.ready,new Promise(resolve=>setTimeout(resolve,2500))]);
+   if(popup.closed)return;
    const check=()=>{
     const problems=fitText(fitProblems(doc));
-    const failedImage=[...doc.querySelectorAll('.sl-brand img')].some(img=>!img.naturalWidth);
-    error.textContent=[problems,failedImage?label('تعذر تحميل الشعار.','Logo could not be loaded.'):null,senderMissing?label('تنبيه: رقم المرسل غير محدد في الإعدادات.','Note: sender phone is not configured.'):null].filter(Boolean).join(' ');
-    print.disabled=Boolean(problems||failedImage);
+    const styleReady=Boolean(doc.querySelector('link[rel="stylesheet"]')?.sheet);
+    const styleProblem=styleReady?'':label('تعذّر تحميل تنسيق الملصق. أغلق المعاينة وحاول مجدداً.','The label stylesheet failed to load. Close the preview and try again.');
+    const logoNotice=logos.textOnly?label('تعذّر تحميل صورة الشعار؛ ستطبع الملصقات باسم المتجر بدلاً منها.','Logo image unavailable; labels will print with the business name instead.'):logos.fallback?label('استُخدم شعار المتجر الأصلي بدلاً من الشعار غير المتاح.','The original store logo was used instead of the unavailable logo.'):null;
+    error.textContent=[problems,styleProblem,logoNotice,senderMissing?label('تنبيه: رقم المرسل غير محدد في الإعدادات.','Note: sender phone is not configured.'):null].filter(Boolean).join(' ');
+    print.disabled=Boolean(problems||styleProblem);
    };
-   doc.getElementById('sl-print-close').onclick=()=>popup.close();
    print.onclick=()=>{check();if(!print.disabled)popup.print()};
    check();popup.addEventListener('resize',check);
   }catch(error){
@@ -206,6 +241,6 @@ const ShippingLabels = (() => {
    doc.body.textContent=error.message;doc.body.style.cssText='padding:24px;font-family:Arial,sans-serif';
   }
  }
- return {defaults,renderLabel,barcodeSymbols,barcode,settingsPanel,bindSettings,printOrders};
+ return {defaults,renderLabel,barcodeSymbols,barcode,settingsPanel,bindSettings,printOrders,preparePrintLogos};
 })();
 if(typeof module==='object'&&module.exports)module.exports=ShippingLabels;
