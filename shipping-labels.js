@@ -3,7 +3,7 @@ const ShippingLabels = (() => {
  const titles={sender:'رقم المرسل',phone:'رقم المستلم',wilayat:'الولاية',delivery:'التوصيل',payment:'حالة الدفع',barcode:'رقم الطلب',customer:'اسم المستلم',address:'العنوان',order:'رقم الطلب',amount:'المبلغ المطلوب تحصيله (ر.ع.)',social:'انستغرام',thanks:'',custom:'عنوان إضافي'};
  const sources={sender:'Sender phone',phone:'Recipient phone',wilayat:'Wilayat',delivery:'Delivery method',payment:'Payment status',barcode:'Order barcode',customer:'Customer name',address:'Delivery address',order:'Order number',amount:'Amount to collect',social:'Social media',thanks:'Thank-you message',custom:'Custom fixed text'};
  const defaults=()=>({width:100,height:150,margin:3,font_size:13,sender:'',show_logo:true,logo:'/brand-logo.png',social:'@lil.marvels.om',thanks:'شكراً لتسوقكم معنا ♡',sections:['sender','phone','wilayat','delivery','payment','barcode','social','thanks'].map(source=>({source,title:titles[source],text:''}))});
- const sample={id:12345,customer:'اسم العميل',phone:'90000000',wilayat:'السيب',address:'العنوان التفصيلي',delivery_method:'home',status:'paid',total:5000,delivery_fee:2000};
+ const sample={id:12345,customer:'اسم العميل',phone:'+96890000000',wilayat:'السيب',address:'العنوان التفصيلي',delivery_method:'home',status:'paid',total:5000,delivery_fee:2000};
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const copy=o=>JSON.parse(JSON.stringify(o));
  const label=(ar,en)=>t(ar,en);
@@ -36,6 +36,13 @@ const ShippingLabels = (() => {
  function options(values,selected){
   return '<div class="sl-options">'+values.map(([k,v])=>'<span><i class="sl-check '+(k===selected?'checked':'')+'" aria-label="'+(k===selected?'✓':'')+'">'+(k===selected?'✓':'')+'</i>'+v+'</span>').join('')+'</div>';
  }
+ function recipientPhone(value){
+  const text=String(value??'').trim();
+  // Normalize only complete Omani international numbers for sticker display.
+  // Keep local/foreign numbers and the original order record unchanged.
+  const match=text.replace(/[\s()-]/g,'').match(/^\+?968(\d{8})$/);
+  return match?'+968 '+match[1]:text;
+ }
  function sectionContent(section,config,order){
   const key=section.source, title=escape(section.title);
   const titleHtml=title?'<div class="sl-field-title">'+title+'</div>':'';
@@ -48,7 +55,7 @@ const ShippingLabels = (() => {
   }else if(key==='barcode'){
    return '<section class="sl-bc-section">'+titleHtml+barcode(String(order.id))+'<div class="sl-bc-text" dir="ltr">'+escape(order.id)+'</div></section>';
   }else{
-   const values={sender:config.sender,phone:order.phone,wilayat:order.wilayat,customer:order.customer,address:order.address,order:'#'+order.id,amount:amount(order),social:config.social,thanks:config.thanks,custom:section.text};
+   const values={sender:config.sender,phone:recipientPhone(order.phone),wilayat:order.wilayat,customer:order.customer,address:order.address,order:'#'+order.id,amount:amount(order),social:config.social,thanks:config.thanks,custom:section.text};
    const text=values[key]||'—';
    const dir=['sender','phone','order','amount','social'].includes(key)?'ltr':'auto';
    content='<div class="sl-field-value" dir="'+dir+'">'+escape(text)+'</div>';
