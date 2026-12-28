@@ -57,3 +57,15 @@ def allocate_discount(amounts,discount):
     ranked=sorted(range(len(amounts)),key=lambda i:discount*amounts[i]%subtotal,reverse=True)
     for i in ranked[:remainder]:allocations[i]+=1
     return allocations
+
+
+def promo_usage(c, orders):
+    """Summarize saved order amounts in baisa, independent of current code settings."""
+    promos = {row['code']: dict(row, order_count=0, total_discount=0)
+              for row in c.execute('SELECT * FROM promos ORDER BY code')}
+    for order in orders:
+        promo = promos.get(order['promo_code'])
+        if promo is not None and order['status'] not in ('cancelled', 'expired'):
+            promo['order_count'] += 1
+            promo['total_discount'] += order['discount']
+    return list(promos.values())

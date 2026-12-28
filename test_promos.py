@@ -9,6 +9,16 @@ class PromoMathTest(unittest.TestCase):
         self.c.executescript('CREATE TABLE orders(id INTEGER);CREATE TABLE lines(order_id INTEGER);')
         init_promos(self.c)
     def tearDown(self):self.c.close()
+    def test_usage_by_code(self):
+        from promo_codes import promo_usage
+        for code in ('SAVE','OTHER','UNUSED'):
+            save_promo(self.c,dict(code=code,kind='fixed',value=5,active=False))
+        orders=[dict(promo_code=code,status=status,discount=amount) for code,status,amount in [
+            ('SAVE','new',101),('SAVE','completed',2200),('SAVE','cancelled',900),
+            ('SAVE','expired',100),('OTHER','paid',500),('','confirmed',0)]]
+        self.assertEqual({p['code']:(p['order_count'],p['total_discount']) for p in promo_usage(self.c,orders)},
+                         {'SAVE':(2,2301),'OTHER':(1,500),'UNUSED':(0,0)})
+
     def test_rounding_caps_minimum_expiry_and_disabled(self):
         save_promo(self.c,{'code':'welcome','kind':'percent','value':'12.5','minimum':'2','expires_on':'2026-11-06'})
         self.assertEqual(discount_for(self.c,' welcome ',2004,'2026-11-06'),('WELCOME',251))
@@ -63,6 +73,7 @@ class PromoCheckoutTest(unittest.TestCase):
         self.assertEqual((order['discount'],order['total'],order['promo_code']),(1290,11610,'SAVE10'))
         self.call('/api/admin/promo',{'code':'SAVE10','kind':'percent','value':50,'active':False})
         data=self.call('/api/admin');saved=next(o for o in data['orders'] if o['id']==order['id'])
+        self.assertEqual((data['promos'][0]['order_count'],data['promos'][0]['total_discount']),(1,1290))
         self.assertEqual(saved['total'],11610);self.assertEqual(sum(l['discount'] for l in saved['lines']),1290)
         self.call('/api/admin/status',{'id':order['id'],'status':'completed','payment_verified':True})
         stats=self.call('/api/admin/stats');self.assertEqual(stats['sales'],11610);self.assertEqual(stats['gross_profit'],5410)

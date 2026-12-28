@@ -311,7 +311,8 @@ class Handler(BaseHTTPRequestHandler):
                 }
                 from customers import customer_summary
                 data['customers'] = customer_summary([o for o in data['orders'] if o['status'] != 'expired'])
-                data['promos']=[dict(r) for r in c.execute('SELECT * FROM promos ORDER BY code')]
+                from promo_codes import promo_usage
+                data['promos'] = promo_usage(c, data['orders'])
                 data['products']=[product_json(p) for p in data['products'] if not p['deleted']]
                 by_id = {p['id']: p for p in data['products']}
                 for pid, oid, amount in c.execute('SELECT product_id,option_id,cost FROM edition_costs'):
