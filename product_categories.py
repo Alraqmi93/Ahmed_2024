@@ -1,7 +1,7 @@
 """Multiple product categories with legacy single-category compatibility."""
 import json
 
-CATEGORIES=('books','fabric-books','board-books','cards','hardcover-books','english','toys')
+CATEGORIES=('books','fabric-books','board-books','cards','hardcover-books','english','toys','starting-school','new-baby','potty-training')
 BOOK_TYPES={'fabric-books','board-books','hardcover-books'}
 
 

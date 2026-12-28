@@ -16,3 +16,10 @@ class CategoriesTest(unittest.TestCase):
     def test_requires_valid_selection(self):
         for value in [[],None,{},['unknown'],['books',None]]:
             with self.assertRaises(ValueError):normalize_categories(value)
+
+    def test_preparation_categories_round_trip(self):
+        topics=['starting-school','new-baby','potty-training']
+        for topic in topics:
+            self.assertEqual(normalize_categories(stored_categories([topic])),[topic])
+        selected=['books','toys',*topics]
+        self.assertEqual(normalize_categories(stored_categories(selected)),selected)
