@@ -54,6 +54,7 @@ def apply_supplier_catalog(connection,root):
     apply_supplier_file(connection,root,'supplier-batch-20261219.json')
     apply_supplier_file(connection,root,'owner-what-color-mom.json')
     apply_supplier_file(connection,root,'owner-cushi-boxes.json')
+    apply_supplier_file(connection,root,'supplier-batch-20261229.json')
     cushi_gallery=root/'owner-cushi-galleries.json'
     if cushi_gallery.exists():
         merge_uploaded_galleries(connection,root,json.loads(cushi_gallery.read_text(encoding='utf-8')))
