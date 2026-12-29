@@ -36,3 +36,24 @@ After deployment, use the actual HTTPS address Render issues; `lil-marvels.onren
 In the Render service environment, set `LOW_STOCK_EMAIL_TO` to the alert recipients (comma-separated), `LOW_STOCK_EMAIL_FROM` to the verified sender, and `LOW_STOCK_SMTP_HOST` to the email provider's SMTP host. Set `LOW_STOCK_SMTP_USER` and `LOW_STOCK_SMTP_PASSWORD` if the provider requires authentication. Store the password in Render. `LOW_STOCK_SMTP_PORT` defaults to 587 with STARTTLS. Port 465 uses implicit TLS.
 
 The single production worker checks once a minute when configured and emails a digest of items newly detected below five units. The first check includes existing low-stock items. An item can trigger another alert after a check finds it back at five units or more. The admin Low stock tab works without email configuration.
+## One-time catalog split
+
+Back up the persistent shop.sqlite3 database before deploying. On first startup
+the shop records owner-split-catalog-options-v1 in maintenance_runs. Each
+non-deleted product with active options becomes one item per active option,
+including out-of-stock options. Hidden products stay hidden. The first item
+keeps the original link and any archived options. Other items get their own
+links. Check shared photos and descriptions for wording specific to a group.
+Old carts containing option IDs will need those items added again.
+
+Order lines and purchases with matching option IDs follow their new items.
+Older records without an option ID stay with the original product ID.
+Check any pending receipts without an option before receiving them.
+Later manual additions of options are unaffected by restarts.
+
+Verify the number of original products and resulting items with
+
+```sql
+SELECT products_updated, options_updated FROM maintenance_runs
+WHERE action_id = 'owner-split-catalog-options-v1';
+```

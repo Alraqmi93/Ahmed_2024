@@ -22,6 +22,7 @@ class CatalogTest(unittest.TestCase):
         self.environment.stop()
         self.directory.cleanup()
 
+    @patch("maintenance.split_catalog_options", new=lambda c: None)  # Verify raw import before splitting.
     def test_import_prices_assets_and_repeatability(self):
         self.server.init()
         expected=json.loads(Path(__file__).with_name('catalog.json').read_text(encoding='utf-8'))['products']
@@ -236,6 +237,7 @@ class CatalogTest(unittest.TestCase):
             self.assertEqual(c.execute('SELECT deleted FROM products WHERE id=?',(second,)).fetchone()[0],1)
             self.assertEqual(c.execute("SELECT count(*) FROM products WHERE source_url LIKE 'https://darasfarstore.com/%'").fetchone()[0],27)
 
+    @patch("maintenance.split_catalog_options", new=lambda c: None)  # Verify raw import before splitting.
     def test_second_supplier_batch_quantities_conversion_and_restart(self):
         from decimal import Decimal,ROUND_HALF_UP
         manifest=json.loads(Path(__file__).with_name('supplier-batch-20261106-02.json').read_text(encoding='utf-8'))

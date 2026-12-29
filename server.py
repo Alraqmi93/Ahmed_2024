@@ -78,6 +78,15 @@ def init():
             raise RuntimeError(f'Could not restore SQLite rollback journaling (journal mode: {journal_mode})')
         existing_store=bool(c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='products'").fetchone())
         if existing_store:existing_store=c.execute('SELECT count(*) FROM products').fetchone()[0]>0
+        if existing_store and c.execute("SELECT 1 FROM sqlite_master WHERE name='maintenance_runs'").fetchone():
+            if not c.execute("SELECT 1 FROM maintenance_runs WHERE action_id='owner-split-catalog-options-v1'").fetchone():
+                backup = DATA / 'before-option-split.sqlite3'
+                if not backup.exists():
+                    temp = backup.with_suffix('.tmp')
+                    temp.touch(mode=0o600)
+                    with closing(sqlite3.connect(temp)) as snapshot:
+                        c.backup(snapshot)
+                    temp.replace(backup)
         c.executescript('''
         CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, age TEXT NOT NULL, language TEXT NOT NULL, price INTEGER NOT NULL, cost INTEGER NOT NULL, stock INTEGER NOT NULL, emoji TEXT NOT NULL, description TEXT NOT NULL, active INTEGER DEFAULT 1);
         CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, customer TEXT NOT NULL, phone TEXT NOT NULL, address TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', total INTEGER NOT NULL, cost INTEGER NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -128,7 +137,7 @@ def init():
             from catalog_import import apply_catalog
             apply_catalog(c, ROOT)
         from maintenance import (
-            apply_catalog_reset, apply_requested_stock_reset, group_dragon_series,
+            split_catalog_options, apply_requested_stock_reset, group_dragon_series,
             group_i_spy_books, group_interactive_book, group_touch_books, update_education_first,
             group_little_explorer, group_mom_hug_books, group_first_words_books, group_little_touch_books,
             clear_owner_test_orders_and_promos,
@@ -142,7 +151,6 @@ def init():
             from maintenance import unhide_uploaded_batch_once
             unhide_uploaded_batch_once(c,ROOT,existing_store)
             unhide_uploaded_batch_once(c,ROOT,existing_store,'supplier-batch-20261206-08.json')
-        apply_catalog_reset(c, existing_store)
         if load_bundled_catalog:
             group_dragon_series(c)
             update_education_first(c, ROOT)
@@ -166,6 +174,7 @@ def init():
         )""")
         c.execute('INSERT OR IGNORE INTO storefront_visitor_tracking VALUES(1,?)', (str(oman_today()),))
         clear_owner_test_orders_and_promos(c)
+        split_catalog_options(c)
 
 PRICE_CHARACTERS = str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٫,', '01234567890123456789..')
 

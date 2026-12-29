@@ -74,6 +74,12 @@ def adjust_stock(connection,pid,oid,delta,restock=False):
     product=connection.execute('SELECT * FROM products WHERE id=?',(pid,)).fetchone()
     options=read_options(product)
     if not oid:
+        if connection.execute("SELECT 1 FROM sqlite_master WHERE name='set_members'").fetchone():
+            members = connection.execute('SELECT member_id FROM set_members WHERE set_id=?',(pid,)).fetchall()
+            if members:
+                for member in members:
+                    adjust_stock(connection,member[0],None,delta,restock)
+                return
         if restock and any(o.get('active',True) for o in options):
             # A legacy unconfigured order cannot be assigned to a color/gender automatically.
             returned=next((o for o in options if o['id']=='unassigned-return'),None)

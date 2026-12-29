@@ -400,3 +400,92 @@ def unhide_uploaded_batch_once(connection,root,existing_store,filename='unhide-b
         for pid in ids:
             updated+=connection.execute('UPDATE products SET active=1 WHERE id=? AND active=0 AND deleted=0',(pid,)).rowcount
     connection.execute('INSERT INTO maintenance_runs(action_id,status,products_updated,options_updated) VALUES(?,?,?,0)',(action,status,updated))
+
+
+def split_catalog_options(connection):
+    """Convert the current catalog once in the startup transaction."""
+    ensure_maintenance_table(connection)
+    action = 'owner-split-catalog-options-v1'
+    claimed = connection.execute(
+        """INSERT INTO maintenance_runs(action_id,status,products_updated,options_updated)
+           VALUES(?,'applied',0,0) ON CONFLICT(action_id) DO NOTHING""", (action,))
+    if not claimed.rowcount:
+        return
+    connection.execute("""CREATE TABLE IF NOT EXISTS set_members(
+        set_id INTEGER REFERENCES products(id), member_id INTEGER REFERENCES products(id),
+        PRIMARY KEY(set_id,member_id))""")
+    connection.execute("""CREATE TRIGGER IF NOT EXISTS refresh_set_stock
+        AFTER UPDATE OF stock,deleted ON products BEGIN
+        UPDATE products SET stock=(SELECT MIN(CASE WHEN m.deleted THEN 0 ELSE m.stock END)
+            FROM set_members s JOIN products m ON m.id=s.member_id WHERE s.set_id=products.id)
+        WHERE id IN (SELECT set_id FROM set_members WHERE member_id=NEW.id);
+        END""")
+    parents = children = 0
+    rows = connection.execute("SELECT * FROM products WHERE deleted=0 AND options!='[]'").fetchall()
+    for row in rows:
+        product = dict(row)
+        options = json.loads(product['options'])
+        active = [o for o in options if o.get('active', True)]
+        if not active:
+            continue
+        parents += 1
+        archived = [o for o in options if not o.get('active', True)]
+        pid = product.pop('id')
+        dragon = product.get('source_sku') == 'daralmaarefpublisher.com:81336'
+        if dragon:
+            active.sort(key=lambda o: o['id'] != 'dragon-81336')
+        targets = {}
+        for index, option in enumerate(active):
+            children += 1
+            from purchase_costs import priced_product
+            item = dict(priced_product(connection, dict(product,id=pid), option))
+            item.pop('id')
+            if option.get('components'):
+                item['cost'] *= len(option['components'])
+            for field in ('name', 'name_en'):
+                if item[field]:
+                    item[field] += ' — ' + option['label']
+            item['stock'] = option['stock']
+            if option.get('price') is not None:
+                item['price'] = option['price']
+            item['options'] = json.dumps(archived if not index else [], ensure_ascii=False)
+            target = pid if not index else None
+            if dragon:
+                item['description'] = item['description'].replace(' اختر عنوان القصة من الخيارات.', '')
+                # The previous grouping left the original editions hidden with zero stock.
+                if index and option['id'].startswith('dragon-'):
+                    original = connection.execute(
+                        """SELECT * FROM products WHERE source_sku=? AND active=0
+                           AND deleted=0 AND stock=0 AND options='[]' AND id<>?""",
+                        ('daralmaarefpublisher.com:' + option['id'][7:], pid)).fetchone()
+                    if original:
+                        target = original['id']
+                        for key in ('source_url','source_sku','source_currency','source_price',
+                                    'images','image_url','description','description_en'):
+                            item[key] = original[key]
+            if target is None:
+                item.pop('source_url', None)
+                item.pop('source_sku', None)
+                columns = ','.join(item)
+                placeholders = ','.join('?' for key in item)
+                target = connection.execute(
+                    f'INSERT INTO products({columns}) VALUES({placeholders})',
+                    tuple(item.values())).lastrowid
+            else:
+                assignments = ','.join(f'{key}=?' for key in item)
+                connection.execute(f'UPDATE products SET {assignments} WHERE id=?',
+                                   (*item.values(), target))
+            targets[option["id"]] = target
+            # Preserve historical labels and financial snapshots. Returns and
+            # pending receipts now adjust the standalone item's stock.
+            for table in ('lines', 'purchases'):
+                connection.execute(
+                    f'UPDATE {table} SET product_id=?,option_id=NULL WHERE product_id=? AND option_id=?',
+                    (target, pid, option['id']))
+        for option in active:
+            for member in option.get('components', []):
+                connection.execute('INSERT INTO set_members VALUES(?,?)',
+                                   (targets[option['id']],targets[member]))
+    connection.execute(
+        'UPDATE maintenance_runs SET products_updated=?,options_updated=? WHERE action_id=?',
+        (parents, children, action))
