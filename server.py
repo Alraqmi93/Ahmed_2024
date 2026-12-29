@@ -78,15 +78,25 @@ def init():
             raise RuntimeError(f'Could not restore SQLite rollback journaling (journal mode: {journal_mode})')
         existing_store=bool(c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='products'").fetchone())
         if existing_store:existing_store=c.execute('SELECT count(*) FROM products').fetchone()[0]>0
-        if existing_store and c.execute("SELECT 1 FROM sqlite_master WHERE name='maintenance_runs'").fetchone():
-            if not c.execute("SELECT 1 FROM maintenance_runs WHERE action_id='owner-split-catalog-options-v1'").fetchone():
-                backup = DATA / 'before-option-split.sqlite3'
-                if not backup.exists():
-                    temp = backup.with_suffix('.tmp')
-                    temp.touch(mode=0o600)
-                    with closing(sqlite3.connect(temp)) as snapshot:
-                        c.backup(snapshot)
-                    temp.replace(backup)
+        import logging, time
+        can_split = True
+        try:
+            if existing_store and c.execute("SELECT 1 FROM sqlite_master WHERE name='maintenance_runs'").fetchone():
+                if not c.execute("SELECT 1 FROM maintenance_runs WHERE action_id='owner-split-catalog-options-v1'").fetchone():
+                    backup = DATA / 'before-option-split.sqlite3'
+                    if not backup.exists():
+                        temp = backup.with_suffix('.tmp')
+                        temp.touch(mode=0o600)
+                        deadline = time.monotonic() + 20
+                        def check_backup(status, remaining, total):
+                            if time.monotonic() > deadline:
+                                raise TimeoutError("Catalog backup timed out")
+                        with closing(sqlite3.connect(temp)) as snapshot:
+                            c.backup(snapshot, pages=256, progress=check_backup)
+                        temp.replace(backup)
+        except (OSError, sqlite3.Error):
+            logging.exception("Backup failed, leaving catalog grouped")
+            can_split = False
         c.executescript('''
         CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, age TEXT NOT NULL, language TEXT NOT NULL, price INTEGER NOT NULL, cost INTEGER NOT NULL, stock INTEGER NOT NULL, emoji TEXT NOT NULL, description TEXT NOT NULL, active INTEGER DEFAULT 1);
         CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, customer TEXT NOT NULL, phone TEXT NOT NULL, address TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', total INTEGER NOT NULL, cost INTEGER NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -174,7 +184,15 @@ def init():
         )""")
         c.execute('INSERT OR IGNORE INTO storefront_visitor_tracking VALUES(1,?)', (str(oman_today()),))
         clear_owner_test_orders_and_promos(c)
-        split_catalog_options(c)
+        if can_split:
+            c.execute("SAVEPOINT catalog_split")
+            try:
+                split_catalog_options(c)
+            except Exception:
+                c.execute("ROLLBACK TO catalog_split")
+                logging.exception("Catalog conversion rolled back")
+            finally:
+                c.execute("RELEASE catalog_split")
 
 PRICE_CHARACTERS = str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٫,', '01234567890123456789..')
 
