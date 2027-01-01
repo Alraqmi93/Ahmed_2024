@@ -52,9 +52,9 @@ class ShopTest(unittest.TestCase):
         self.assertEqual(len(set(names)),63)
         self.assertEqual(set(names),set(settings['wilayat_fees']))
         restricted={
-            'خصب':3000,'الجازر':3000,'مصيرة':3000,'الدقم':3000,'محوت':3000,
-            'شليم وجزر الحلانيات':3000,'الجبل الأخضر':3000,'دباء':3000,
-            'هيماء':2000,'ثمريت':2000,'المزيونة':2000,
+            'خصب':3150,'الجازر':3150,'مصيرة':3150,'الدقم':3150,'محوت':3150,
+            'شليم وجزر الحلانيات':3150,'الجبل الأخضر':3150,'دباء':3150,
+            'هيماء':2100,'ثمريت':2100,'المزيونة':2100,
         }
         self.assertEqual({name:fees['home'] for name,fees in settings['wilayat_fees'].items()
                           if 'office' not in fees},restricted)
@@ -67,8 +67,8 @@ class ShopTest(unittest.TestCase):
             with self.subTest(wilayat=wilayat), self.assertRaises(urllib.error.HTTPError) as failure:
                 self.call('/api/orders',{**base,'wilayat':wilayat,'delivery_method':'office'})
             self.assertEqual(failure.exception.code,400)
-        for wilayat,method,fee in [('مسقط','office',1000),('مسقط','home',2000),
-                                   ('دباء','home',3000),('هيماء','home',2000)]:
+        for wilayat,method,fee in [('مسقط','office',1050),('مسقط','home',2100),
+                                   ('دباء','home',3150),('هيماء','home',2100)]:
             with self.subTest(wilayat=wilayat,method=method):
                 order=self.call('/api/orders',{**base,'wilayat':wilayat,'delivery_method':method,'delivery_fee':1})
                 self.assertEqual((order['wilayat'],order['delivery_fee'],order['total_due']),
@@ -100,7 +100,7 @@ class ShopTest(unittest.TestCase):
         def checkout(expected):
             order=self.call('/api/orders',{'customer':'Offer test','phone':'90000000','address':'Test',
                 'wilayat':'مسقط','delivery_method':'office','items':[{'id':product['id'],'quantity':1,'price':1}]})
-            self.assertEqual((order['lines'][0]['price'],order['total_due']),(expected,expected+1000))
+            self.assertEqual((order['lines'][0]['price'],order['total_due']),(expected,expected+1050))
             self.call('/api/admin/status',{'id':order['id'],'status':'cancelled'})
         try:
             for end in ('',oman_today(),'2000-01-01'):
@@ -157,7 +157,7 @@ class ShopTest(unittest.TestCase):
         self.call('/api/admin/status',{'id':order['id'],'status':'paid'})
         verified=self.call('/api/admin')['orders'][0]['payment_verified_at']
         self.assertTrue(verified)
-        self.assertEqual(self.call('/api/admin/stats?period=all')['delivery_collected'],2000)
+        self.assertEqual(self.call('/api/admin/stats?period=all')['delivery_collected'],2100)
         self.call('/api/admin/status',{'id':order['id'],'status':'completed'})
         self.assertEqual(self.call('/api/admin')['orders'][0]['payment_verified_at'],verified)
         o=self.call('/api/admin')['orders'][0]; self.assertEqual(o['status'],'completed'); self.assertGreater(o['total']-o['cost'],0)
@@ -170,7 +170,7 @@ class ShopTest(unittest.TestCase):
         self.call('/api/admin/adjustment',{'kind':'income','category':'shipping','amount':'0.500','incurred_on':'2026-11-05'})
         financial=self.call('/api/admin/stats?period=all')
         self.assertEqual(financial['net_profit'],financial['gross_profit']-1000)
-        self.assertEqual(financial['delivery_collected'],2000)
+        self.assertEqual(financial['delivery_collected'],2100)
         adjustment=self.call('/api/admin')['adjustments'][-1]
         self.call('/api/admin/adjustment',{**adjustment,'amount':'1.500'})
         self.assertEqual(self.call('/api/admin/stats?period=all')['additional_costs'],1500)
@@ -428,7 +428,7 @@ class ShopTest(unittest.TestCase):
             change={**patch(),'promo_code':'edit500'}
             preview=self.call('/api/admin/order-edit',{**change,'quote':True,'items':[{'id':product['id'],'quantity':2}]})
             self.assertEqual((preview['promo_code'],preview['discount'],preview['total_due']),
-                             ('EDIT500',500,created['total']*2-500+2000))
+                             ('EDIT500',500,created['total']*2-500+2100))
             self.assertEqual((saved()['promo_code'],saved()['edit_version'],stock()),('',version,reserved_stock))
             with self.assertRaises(urllib.error.HTTPError):
                 self.call('/api/admin/order-edit',{**change,'promo_code':'UNKNOWN',
