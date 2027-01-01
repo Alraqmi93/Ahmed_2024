@@ -25,6 +25,8 @@
 .sl-field{border:.35mm solid #000;border-radius:2mm;padding:2mm 2.5mm;display:flex;justify-content:space-between;align-items:center;gap:2mm}
 .sl-field-title{font-size:.86em;font-weight:700;flex:0 1 auto;overflow-wrap:anywhere;color:#000}
 .sl-field-value{font-size:1.02em;font-weight:700;flex:1 1 0;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap;text-align:left}
+.sl-sections:has(.sl-note) .sl-field{padding-block:1.2mm}
+.sl-note .sl-field-value{font-size:.9em}
 .sl-choices{display:block;text-align:center;padding:1.8mm}
 .sl-choices .sl-field-title{margin-bottom:1mm}
 .sl-options{display:flex;justify-content:center;gap:5mm;font-size:.95em;font-weight:700;flex-wrap:wrap}

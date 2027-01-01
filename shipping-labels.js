@@ -61,7 +61,7 @@ const ShippingLabels = (() => {
    content='<div class="sl-field-value" dir="'+dir+'">'+escape(text)+'</div>';
    if(key==='social'||key==='thanks')return '<section class="sl-footer-line '+(key==='social'?'sl-social-line':'')+'">'+titleHtml+content+'</section>';
   }
-  return '<section class="sl-field '+(['delivery','payment'].includes(key)?'sl-choices':'')+'">'+titleHtml+content+'</section>';
+  return '<section class="sl-field '+(['delivery','payment'].includes(key)?'sl-choices':section.deliveryNote?'sl-note':'')+'">'+titleHtml+content+'</section>';
  }
  function dimensions(config){
   return '--sl-w:'+Number(config.width)+'mm;--sl-h:'+Number(config.height)+'mm;--sl-m:'+Number(config.margin)+'mm;--sl-font:'+Number(config.font_size)+'pt';
@@ -69,9 +69,14 @@ const ShippingLabels = (() => {
  function renderLabel(config,order){
   // File URLs are constrained server-side to the store logo or validated raster uploads.
   const logo=config.logo=== '/brand-logo.png'||/^\/uploads\/[a-f0-9]{64}\.(jpg|png|webp)$/.test(config.logo)?config.logo:'/brand-logo.png';
+  const sections=config.sections.slice();
+  const wilayat=sections.findIndex(s=>s.source==='wilayat');
+  if(wilayat>=0 && order.address?.trim() && !sections.some(s=>s.source==='address')){
+   sections.splice(wilayat+1,0,{source:'address',title:'ملاحظات التوصيل',deliveryNote:true});
+  }
   return '<article class="sl-label" lang="ar" dir="rtl" style="'+dimensions(config)+'">'+
    (config.show_logo?'<div class="sl-brand"><img src="'+escape((typeof location==='object'?location.origin:'')+logo)+'" alt="" /><div dir="ltr">lil.Marvels<small>Little Marvels</small></div></div>':'')+
-   '<div class="sl-sections">'+config.sections.map(s=>sectionContent(s,config,order)).join('')+'</div></article>';
+   '<div class="sl-sections">'+sections.map(s=>sectionContent(s,config,order)).join('')+'</div></article>';
  }
  function fitProblems(root){
   const overflow=[...root.querySelectorAll('.sl-label')].filter(el=>el.scrollHeight>el.clientHeight+2||el.scrollWidth>el.clientWidth+2).length;
@@ -207,7 +212,7 @@ const ShippingLabels = (() => {
    const response=await api('/api/admin/shipping-labels/print',{ids});
    if(popup.closed)return;
    const config=response.settings, orders=response.orders;
-   const styleUrl=location.origin+'/shipping-labels.css?v=1';
+   const styleUrl=location.origin+'/shipping-labels.css?v=2';
    const title=label('ملصقات الشحن','Shipping labels');
    const senderMissing=config.sections.some(s=>s.source==='sender')&&!config.sender;
    doc.open();doc.write('<!doctype html><html lang="'+escape(lang)+'" dir="'+(lang==='ar'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title><link rel="stylesheet" href="'+escape(styleUrl)+'"><style>@page{size:'+Number(config.width)+'mm '+Number(config.height)+'mm;margin:0}</style></head><body class="sl-print-document"><div class="sl-print-toolbar"><div><strong>'+escape(title)+'</strong><span>'+orders.length+' · '+config.width+' × '+config.height+' mm · Marklife U4</span></div><button type="button" id="sl-print-button" disabled>'+escape(label('طباعة الملصقات','Print stickers'))+'</button><button type="button" id="sl-print-close">'+escape(label('إغلاق','Close'))+'</button><p>'+escape(label('اختر Marklife U4، والمقاس المطابق، ومقياس 100%، وبدون رؤوس أو تذييلات.','Choose Marklife U4, matching paper size, 100% scale, and no headers or footers.'))+'</p><p id="sl-print-errors" role="status"></p></div><main class="sl-print-pages">'+orders.map(o=>renderLabel(config,o)).join('')+'</main></body></html>');doc.close();
